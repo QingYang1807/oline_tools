@@ -7,32 +7,6 @@
     <link rel="stylesheet" href="../../assets/css/style.css">
     <meta name="color-scheme" content="light dark">
     <style>
-        :root { --bg:#f8fafc; --border:#e5e7eb; }
-
-
-        /* 让分组更紧凑，边界更清晰 */
-        .tool-group {
-            padding: 4px 6px;              /* 原 6px，略紧凑 */
-            border: 1px solid var(--border);
-        }
-        .tool-btn { color:#111827; }
-        /* 图标更醒目，尺寸略放大一点 */
-        .tool-btn svg {
-            width: 22px;                   /* 原 20px */
-            height: 22px;
-        }
-
-        @media (prefers-color-scheme: dark) {
-            :root { --bg:#0b0f14; --border:#1f2937; }
-        }
-
-        /* 如果你希望顶栏整体提高对比度，也可以加这一条 */
-        .top-toolbar { color:#111827; }
-        @media (prefers-color-scheme: dark) {
-            .top-toolbar { color:#e5e7eb; }
-        }
-
-
         * {
             margin: 0;
             padding: 0;
@@ -41,7 +15,7 @@
 
         body {
             font-family: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", "Apple Color Emoji", "Segoe UI Emoji";
-            background: var(--bg);
+            background: var(--page);
             overflow: hidden;
             height: 100vh;
             user-select: none;
@@ -49,20 +23,20 @@
 
     .app-container {
       display: flex;
+      flex-direction: column;
       height: 100vh;
+      height: 100dvh;
       position: relative;
     }
 
     /* 顶部工具栏 */
     .top-toolbar {
-      position: fixed;
-      top: 0;
-      left: 0;
-      right: 0;
-      height: 60px;
-      background: rgba(255, 255, 255, 0.95);
-      backdrop-filter: blur(10px);
-      border-bottom: 1px solid var(--border);
+      position: relative;
+      flex: 0 0 auto;
+      min-height: 60px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--line);
+      color: var(--ink);
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -70,12 +44,6 @@
       z-index: 1000;
     }
     
-    @media (prefers-color-scheme: dark) {
-      .top-toolbar {
-        background: rgba(26, 26, 26, 0.95);
-      }
-    }
-
     .toolbar-left, .toolbar-right {
       display: flex;
       align-items: center;
@@ -87,7 +55,7 @@
       align-items: center;
       gap: 8px;
       padding: 6px;
-      background: #f1f5f9;
+      background: var(--inset);
       border-radius: 12px;
     }
 
@@ -96,6 +64,8 @@
       height: 40px;
       border: none;
       background: transparent;
+      color: var(--ink);
+      padding: 0;
       border-radius: 8px;
       cursor: pointer;
       display: flex;
@@ -106,24 +76,23 @@
     }
 
     .tool-btn:hover {
-      background: rgba(59, 130, 246, 0.1);
+      background: var(--selection);
       transform: scale(1.05);
     }
 
-    /* 激活态：蓝底白字 + 轻微描边，图标不会“糊”在底色里 */
     .tool-btn.active {
-        background: #3b82f6;
-        color: #fff;
-        box-shadow: 0 0 0 1px rgba(255,255,255,.5) inset, 0 2px 8px rgba(59,130,246,.3);
+      background: var(--action);
+      color: var(--on-action);
     }
 
-    .tool-btn svg {
+    .tool-btn svg, .shape-option svg, .quick-btn svg {
+      flex: 0 0 20px;
       width: 20px;
       height: 20px;
     }
 
     /* 颜色选择器 */
-    .color-picker-wrapper {
+    .color-picker-wrapper, .shape-tool-wrapper, .export-wrapper {
       position: relative;
     }
 
@@ -145,13 +114,13 @@
       position: absolute;
       top: 50px;
       left: 0;
-      background: white;
+      background: var(--surface);
       border-radius: 12px;
       box-shadow: 0 10px 40px rgba(0, 0, 0, 0.1);
       padding: 16px;
       display: none;
       z-index: 1001;
-      border: 1px solid #e2e8f0;
+      border: 1px solid var(--line);
     }
 
     .color-palette.show {
@@ -187,7 +156,7 @@
     .custom-color {
       width: 100%;
       height: 40px;
-      border: 1px solid #e2e8f0;
+      border: 1px solid var(--line);
       border-radius: 8px;
       cursor: pointer;
     }
@@ -197,7 +166,7 @@
       display: flex;
       align-items: center;
       gap: 12px;
-      background: #f1f5f9;
+      background: var(--inset);
       padding: 8px 12px;
       border-radius: 12px;
     }
@@ -223,21 +192,31 @@
     }
 
     .brush-preview {
+      display: grid;
+      place-items: center;
+      flex: 0 0 24px;
       width: 24px;
       height: 24px;
+    }
+
+    .brush-preview::before {
+      content: '';
+      width: var(--preview-size, 4px);
+      height: var(--preview-size, 4px);
+      background: var(--preview-color, #000);
       border-radius: 50%;
-      background: #000;
-      transition: all 0.2s ease;
     }
 
     /* 画布容器 */
     .canvas-container {
       flex: 1;
+      min-width: 0;
+      min-height: 0;
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 80px 20px 20px;
-      background: #f8fafc;
+      padding: 16px 20px 20px;
+      background: var(--page);
     }
 
     #canvas {
@@ -264,11 +243,12 @@
     .quick-btn {
       width: 56px;
       height: 56px;
-      border: 1px solid #e5e7eb;       /* 边框增强可见性 */
+      border: 1px solid var(--line);
       border-radius: 16px;
-      background: white;
+      background: var(--surface);
+      padding: 0;
       box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
-      color: #111827;
+      color: var(--ink);
       cursor: pointer;
       display: flex;
       align-items: center;
@@ -278,16 +258,15 @@
     }
 
     .quick-btn:hover {
+      background: var(--selection);
       transform: translateY(-2px);
       box-shadow: 0 12px 40px rgba(0, 0, 0, 0.15);
     }
 
     .quick-btn.danger:hover {
-      background: #ef4444;
-      color: white;
+      background: var(--danger-bg);
+      color: var(--danger);
     }
-
-        .quick-btn svg { color: currentColor; }
 
     /* 工具提示 */
     .tooltip {
@@ -317,13 +296,13 @@
       position: absolute;
       top: 50px;
       left: 0;
-      background: white;
+      background: var(--surface);
       border-radius: 12px;
       box-shadow: 0 10px 40px rgba(0, 0, 0, 0.1);
       padding: 8px;
       display: none;
       z-index: 1001;
-      border: 1px solid #e2e8f0;
+      border: 1px solid var(--line);
     }
 
     .shape-menu.show {
@@ -336,6 +315,8 @@
       height: 40px;
       border: none;
       background: transparent;
+      color: var(--ink);
+      padding: 0;
       border-radius: 8px;
       cursor: pointer;
       display: flex;
@@ -345,7 +326,7 @@
     }
 
     .shape-option:hover {
-      background: #f1f5f9;
+      background: var(--selection);
     }
 
     .shape-option.active {
@@ -358,13 +339,13 @@
       position: absolute;
       top: 50px;
       right: 0;
-      background: white;
+      background: var(--surface);
       border-radius: 12px;
       box-shadow: 0 10px 40px rgba(0, 0, 0, 0.1);
       padding: 12px;
       display: none;
       z-index: 1001;
-      border: 1px solid #e2e8f0;
+      border: 1px solid var(--line);
       min-width: 160px;
     }
 
@@ -382,7 +363,7 @@
       cursor: pointer;
       transition: all 0.2s ease;
       font-size: 14px;
-      color: #374151;
+      color: var(--ink);
     }
 
     .export-option:hover {
@@ -412,12 +393,17 @@
     /* 移动端适配 */
     @media (max-width: 768px) {
       .top-toolbar {
-        padding: 0 12px;
-        height: 56px;
+        padding: 6px 8px;
+        min-height: 56px;
+        height: auto;
+        flex-wrap: wrap;
+        justify-content: flex-start;
+        gap: 4px 12px;
       }
 
       .toolbar-left, .toolbar-right {
-        gap: 8px;
+        gap: 6px;
+        flex-wrap: wrap;
       }
 
       .tool-group {
@@ -439,7 +425,7 @@
       }
 
       .canvas-container {
-        padding: 70px 10px 10px;
+        padding: 10px;
       }
 
       .quick-actions {
@@ -452,8 +438,15 @@
         height: 48px;
       }
 
-      .color-palette {
-        left: -50px;
+      .color-picker-wrapper, .shape-tool-wrapper, .export-wrapper {
+        position: static;
+      }
+
+      .color-palette, .shape-menu, .export-menu {
+        top: 100%;
+        left: 8px;
+        right: auto;
+        max-width: calc(100vw - 16px);
       }
 
       .color-grid {
@@ -466,18 +459,20 @@
       position: fixed;
       top: 80px;
       right: 20px;
+      max-width: calc(100vw - 40px);
+      pointer-events: none;
       background: #10b981;
       color: white;
       padding: 12px 20px;
       border-radius: 8px;
       box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
-      transform: translateX(100%);
-      transition: transform 0.3s ease;
+      opacity: 0;
+      transition: opacity 0.3s ease;
       z-index: 1003;
     }
 
     .toast.show {
-      transform: translateX(0);
+      opacity: 1;
     }
   </style>
 </head>
@@ -486,6 +481,7 @@
     <!-- 顶部工具栏 -->
     <div class="top-toolbar">
       <div class="toolbar-left">
+        <a href="../../index.html" class="toolbox-home">← 工具箱</a>
         <!-- 绘图工具 -->
         <div class="tool-group">
           <button class="tool-btn active" data-tool="pen" title="画笔 (P)">
@@ -502,7 +498,7 @@
             <div class="tooltip">橡皮擦 (E)</div>
           </button>
 
-          <div class="shape-tool-wrapper" style="position: relative;">
+          <div class="shape-tool-wrapper">
             <button class="tool-btn" data-tool="shapes" title="形状工具 (S)">
               <svg viewBox="0 0 24 24" fill="currentColor">
                 <path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 16H5V5h14v14z"/>
@@ -575,7 +571,7 @@
           </button>
         </div>
 
-        <div class="export-wrapper" style="position: relative;">
+        <div class="export-wrapper">
           <button class="tool-btn" data-tool="export" title="导出">
             <svg viewBox="0 0 24 24" fill="currentColor">
               <path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/>
@@ -650,6 +646,8 @@
         
         // 绘图状态
         this.isDrawing = false;
+        this.shapeBackground = null;
+        this.restoreRequest = null;
         this.startX = 0;
         this.startY = 0;
         this.lastX = 0;
@@ -684,35 +682,25 @@
         this.setupColorPalette();
         this.saveState();
         this.updateBrushPreview();
-        
-        // 显示欢迎提示
-        this.showToast('画板已准备就绪！使用快捷键：P(画笔) E(橡皮) S(形状) T(文字)');
+
       }
 
       setupCanvas() {
+        const dpr = window.devicePixelRatio || 1;
+        const parent = this.canvas.parentElement;
+        const style = getComputedStyle(parent);
+        const width = parent.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+        const height = parent.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom);
+        this.canvas.style.width = `${width}px`;
+        this.canvas.style.height = `${height}px`;
+        this.canvas.width = Math.max(1, Math.floor(width * dpr));
+        this.canvas.height = Math.max(1, Math.floor(height * dpr));
+        this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
         this.ctx.lineCap = 'round';
         this.ctx.lineJoin = 'round';
-        this.ctx.imageSmoothingEnabled = true;
         this.ctx.imageSmoothingQuality = 'high';
-
-        // 高DPI：用 dpr 缩放绘图坐标系，但鼠标坐标不再乘 dpr
-        const dpr = window.devicePixelRatio || 1;
-
-        // 用父容器尺寸（可见尺寸）作为基准，避免初次 rect 取到旧值
-        const parentRect = this.canvas.parentElement.getBoundingClientRect();
-
-        // CSS 尺寸（可视大小）
-        this.canvas.style.width = parentRect.width + 'px';
-        this.canvas.style.height = parentRect.height + 'px';
-
-        // 实际像素尺寸（渲染缓冲区）
-        this.canvas.width = Math.max(1, Math.floor(parentRect.width * dpr));
-        this.canvas.height = Math.max(1, Math.floor(parentRect.height * dpr));
-
-        // 将坐标系缩放到 CSS 像素：之后所有绘制用“CSS像素”即可
-        this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       }
-      
+
       setupColorPalette() {
         const colorGrid = document.getElementById('colorGrid');
         const colorDisplay = document.getElementById('colorDisplay');
@@ -785,17 +773,12 @@
           document.getElementById('colorPalette').classList.toggle('show');
         });
         
-        // 画布事件
-        this.canvas.addEventListener('mousedown', (e) => this.startDrawing(e));
-        this.canvas.addEventListener('mousemove', (e) => this.draw(e));
-        this.canvas.addEventListener('mouseup', () => this.stopDrawing());
-        this.canvas.addEventListener('mouseout', () => this.stopDrawing());
-        
-        // 触摸事件
-        this.canvas.addEventListener('touchstart', (e) => this.handleTouch(e, 'start'));
-        this.canvas.addEventListener('touchmove', (e) => this.handleTouch(e, 'move'));
-        this.canvas.addEventListener('touchend', (e) => this.handleTouch(e, 'end'));
-        
+        this.canvas.addEventListener('pointerdown', (e) => this.startDrawing(e));
+        this.canvas.addEventListener('pointermove', (e) => {
+          if (e.isPrimary) this.draw(e);
+        });
+        this.canvas.addEventListener('lostpointercapture', () => this.stopDrawing());
+
         // 鼠标滚轮缩放
         this.canvas.addEventListener('wheel', (e) => this.handleWheel(e));
         
@@ -830,6 +813,11 @@
       }
       
       setTool(tool) {
+        if (tool === 'export') {
+          document.getElementById('exportMenu').classList.toggle('show');
+          return;
+        }
+
         // 移除所有活动状态
         document.querySelectorAll('.tool-btn').forEach(btn => {
           btn.classList.remove('active');
@@ -847,8 +835,7 @@
         // 特殊处理
         if (tool === 'shapes') {
           document.getElementById('shapeMenu').classList.toggle('show');
-        } else if (tool === 'export') {
-          document.getElementById('exportMenu').classList.toggle('show');
+
         }
         
         // 更新光标
@@ -876,9 +863,8 @@
       
       updateBrushPreview() {
         const preview = document.getElementById('brushPreview');
-        preview.style.width = Math.max(4, this.currentSize) + 'px';
-        preview.style.height = Math.max(4, this.currentSize) + 'px';
-        preview.style.backgroundColor = this.currentColor;
+        preview.style.setProperty('--preview-size', `${Math.min(24, Math.max(4, this.currentSize))}px`);
+        preview.style.setProperty('--preview-color', this.currentColor);
       }
       
       updateCursor() {
@@ -903,32 +889,33 @@
       }
       
       startDrawing(e) {
+        if (!e.isPrimary || e.button !== 0 || this.restoreRequest) return;
         const pos = this.getEventPos(e);
-        
-        this.isDrawing = true;
-        this.startX = pos.x;
-        this.startY = pos.y;
-        this.lastX = pos.x;
-        this.lastY = pos.y;
-        
         if (this.currentTool === 'text') {
           this.showTextInput(e.clientX, e.clientY, pos.x, pos.y);
           return;
         }
-        
+
+        this.canvas.setPointerCapture(e.pointerId);
+        this.isDrawing = true;
+        this.startX = this.lastX = pos.x;
+        this.startY = this.lastY = pos.y;
+        if (this.currentTool === 'shapes') {
+          this.shapeBackground = this.ctx.getImageData(0, 0, this.canvas.width, this.canvas.height);
+          return;
+        }
+
+        this.ctx.beginPath();
+        this.ctx.strokeStyle = this.currentColor;
+        this.ctx.lineWidth = this.currentTool === 'eraser' ? this.currentSize * 2 : this.currentSize;
+        this.ctx.globalCompositeOperation = this.currentTool === 'eraser' ? 'destination-out' : 'source-over';
+        this.ctx.fillStyle = this.currentColor;
+        this.ctx.arc(pos.x, pos.y, this.ctx.lineWidth / 2, 0, Math.PI * 2);
+        this.ctx.fill();
         this.ctx.beginPath();
         this.ctx.moveTo(pos.x, pos.y);
-        
-        if (this.currentTool === 'pen') {
-          this.ctx.strokeStyle = this.currentColor;
-          this.ctx.lineWidth = this.currentSize;
-          this.ctx.globalCompositeOperation = 'source-over';
-        } else if (this.currentTool === 'eraser') {
-          this.ctx.globalCompositeOperation = 'destination-out';
-          this.ctx.lineWidth = this.currentSize * 2;
-        }
       }
-      
+
       draw(e) {
         if (!this.isDrawing) return;
         
@@ -940,7 +927,8 @@
           this.ctx.beginPath();
           this.ctx.moveTo(pos.x, pos.y);
         } else if (this.currentTool === 'shapes') {
-          this.drawShapePreview(this.startX, this.startY, pos.x, pos.y);
+          this.ctx.putImageData(this.shapeBackground, 0, 0);
+          this.drawShape(this.startX, this.startY, pos.x, pos.y, true);
         }
         
         this.lastX = pos.x;
@@ -952,14 +940,21 @@
         
         this.isDrawing = false;
         
-        if (this.currentTool === 'shapes') {
+        if (this.shapeBackground) {
+          this.ctx.putImageData(this.shapeBackground, 0, 0);
+          this.shapeBackground = null;
           this.drawShape(this.startX, this.startY, this.lastX, this.lastY);
         }
         
         this.saveState();
       }
       
-      drawShape(startX, startY, endX, endY) {
+      drawShape(startX, startY, endX, endY, preview = false) {
+        this.ctx.save();
+        if (preview) {
+          this.ctx.setLineDash([5, 5]);
+          this.ctx.globalAlpha = 0.7;
+        }
         this.ctx.strokeStyle = this.currentColor;
         this.ctx.lineWidth = this.currentSize;
         this.ctx.globalCompositeOperation = 'source-over';
@@ -984,42 +979,9 @@
         }
         
         this.ctx.stroke();
-      }
-      
-      drawShapePreview(startX, startY, endX, endY) {
-        // 清除画布并重绘历史
-        this.restoreState();
-        
-        // 绘制预览
-        this.ctx.save();
-        this.ctx.strokeStyle = this.currentColor;
-        this.ctx.lineWidth = this.currentSize;
-        this.ctx.setLineDash([5, 5]);
-        this.ctx.globalAlpha = 0.7;
-        
-        this.ctx.beginPath();
-        
-        switch (this.currentShape) {
-          case 'rectangle':
-            this.ctx.rect(startX, startY, endX - startX, endY - startY);
-            break;
-          case 'circle':
-            const radius = Math.sqrt(Math.pow(endX - startX, 2) + Math.pow(endY - startY, 2));
-            this.ctx.arc(startX, startY, radius, 0, 2 * Math.PI);
-            break;
-          case 'line':
-            this.ctx.moveTo(startX, startY);
-            this.ctx.lineTo(endX, endY);
-            break;
-          case 'arrow':
-            this.drawArrow(startX, startY, endX, endY);
-            break;
-        }
-        
-        this.ctx.stroke();
         this.ctx.restore();
       }
-      
+
       drawArrow(startX, startY, endX, endY) {
         const headlen = 15;
         const angle = Math.atan2(endY - startY, endX - startX);
@@ -1036,9 +998,9 @@
       
       showTextInput(clientX, clientY, canvasX, canvasY) {
         const textInput = document.getElementById('textInput');
-        textInput.style.left = clientX + 'px';
-        textInput.style.top = clientY + 'px';
         textInput.classList.add('show');
+        textInput.style.left = `${Math.min(clientX, innerWidth - textInput.offsetWidth - 8)}px`;
+        textInput.style.top = `${Math.min(clientY, innerHeight - textInput.offsetHeight - 8)}px`;
         textInput.focus();
         
         this.textX = canvasX;
@@ -1048,6 +1010,7 @@
       addText(text, x, y) {
         if (!text.trim()) return;
         
+        this.ctx.globalCompositeOperation = 'source-over';
         this.ctx.font = `${this.currentSize * 8}px Arial`;
         this.ctx.fillStyle = this.currentColor;
         this.ctx.textBaseline = 'top';
@@ -1056,20 +1019,6 @@
         this.saveState();
       }
       
-      handleTouch(e, type) {
-        e.preventDefault();
-        
-        if (e.touches.length === 1) {
-          const touch = e.touches[0];
-          const mouseEvent = new MouseEvent(type === 'start' ? 'mousedown' : type === 'move' ? 'mousemove' : 'mouseup', {
-            clientX: touch.clientX,
-            clientY: touch.clientY
-          });
-          
-          this.canvas.dispatchEvent(mouseEvent);
-        }
-      }
-
       handleWheel(e) {
         e.preventDefault();
         const delta = e.deltaY > 0 ? 0.9 : 1.1;
@@ -1134,16 +1083,22 @@
       }
       
       restoreState() {
-        if (this.historyIndex >= 0 && this.history[this.historyIndex]) {
-          const img = new Image();
-          img.onload = () => {
-            this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
-            this.ctx.drawImage(img, 0, 0);
-          };
-          img.src = this.history[this.historyIndex];
-        }
+        if (this.historyIndex < 0) return;
+        const image = new Image();
+        this.restoreRequest = image;
+        image.onload = () => {
+          if (this.restoreRequest !== image) return;
+          this.ctx.save();
+          this.ctx.resetTransform();
+          this.ctx.globalCompositeOperation = 'source-over';
+          this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+          this.ctx.drawImage(image, 0, 0);
+          this.ctx.restore();
+          this.restoreRequest = null;
+        };
+        image.src = this.history[this.historyIndex];
       }
-      
+
       undo() {
         if (this.historyIndex > 0) {
           this.historyIndex--;
@@ -1161,7 +1116,8 @@
       }
       
       clearCanvas() {
-        if (confirm('确定要清空画布吗？此操作无法撤销。')) {
+        if (confirm('确定要清空画布吗？')) {
+          this.restoreRequest = null;
           this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
           this.saveState();
           this.showToast('画布已清空');
@@ -1208,10 +1164,18 @@
           link.download = `drawing-${timestamp}.png`;
           link.href = canvas.toDataURL('image/png');
           break;
-        case 'jpg':
+        case 'jpg': {
+          const image = document.createElement('canvas');
+          image.width = canvas.width;
+          image.height = canvas.height;
+          const context = image.getContext('2d');
+          context.fillStyle = '#fff';
+          context.fillRect(0, 0, image.width, image.height);
+          context.drawImage(canvas, 0, 0);
           link.download = `drawing-${timestamp}.jpg`;
-          link.href = canvas.toDataURL('image/jpeg', 0.9);
+          link.href = image.toDataURL('image/jpeg', 0.9);
           break;
+        }
       }
       
       link.click();

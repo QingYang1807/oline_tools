@@ -7,11 +7,16 @@
   <link rel="stylesheet" href="../../assets/css/style.css">
   <link rel="stylesheet" href="../../assets/css/markdown-editor.css">
   <meta name="color-scheme" content="light dark">
+  <style>
+    .preview-panel[hidden] { display: none; }
+    .editor-main.preview-hidden { grid-template-columns: minmax(0, 1fr); }
+  </style>
 </head>
 <body>
   <header class="site-header">
     <div class="container">
-      <h1 class="site-title">📝 Markdown 在线编辑器</h1>
+      <a href="../../index.html" class="toolbox-home">← 工具箱</a>
+      <h1 class="site-title">Markdown 编辑器</h1>
       <p class="site-subtitle">左侧编辑，右侧预览，支持一键导出 PDF</p>
     </div>
   </header>
@@ -74,7 +79,10 @@
         <div class="editor-panel">
           <div class="panel-header">
             <h3>📝 编辑区域</h3>
-            <span class="char-count" id="charCount">0 字符</span>
+            <div class="preview-controls">
+              <span class="char-count" id="charCount">0 字符</span>
+              <button class="tool-btn small" onclick="togglePreview()" id="togglePreviewBtn" aria-controls="previewPanel" aria-expanded="true">隐藏预览</button>
+            </div>
           </div>
           <textarea 
             id="markdownEditor" 
@@ -105,14 +113,9 @@
         </div>
 
         <!-- 右侧预览区域 -->
-        <div class="preview-panel">
+        <div class="preview-panel" id="previewPanel">
           <div class="panel-header">
             <h3>👁️ 预览效果</h3>
-            <div class="preview-controls">
-              <button class="tool-btn small" onclick="togglePreview()" id="togglePreviewBtn">
-                👁️ 隐藏
-              </button>
-            </div>
           </div>
           <div id="previewContent" class="markdown-preview"></div>
         </div>
@@ -121,7 +124,6 @@
 
     <!-- 返回首页 -->
     <div class="back-home">
-      <a href="../../index.html" class="back-link">← 返回工具箱首页</a>
     </div>
   </main>
 
@@ -142,7 +144,6 @@
   <script>
     // 全局变量
     let editor = null;
-    let previewVisible = true;
     let autoSaveTimer = null;
 
     // 初始化
@@ -165,14 +166,6 @@
         mangle: false
       });
 
-      // 自定义渲染器
-      const renderer = new marked.Renderer();
-      renderer.code = function(code, language) {
-        const validLanguage = Prism.languages[language] ? language : 'markup';
-        const highlighted = Prism.highlight(code, Prism.languages[validLanguage], validLanguage);
-        return `<pre class="language-${validLanguage}"><code class="language-${validLanguage}">${highlighted}</code></pre>`;
-      };
-      marked.use({ renderer });
     }
 
     // 设置事件监听器
@@ -252,24 +245,17 @@
       editor.focus();
       updatePreview();
       updateCharCount();
+      autoSave();
     }
 
     // 切换预览
     function togglePreview() {
-      const previewPanel = document.querySelector('.preview-panel');
+      const previewPanel = document.getElementById('previewPanel');
       const toggleBtn = document.getElementById('togglePreviewBtn');
-      
-      if (previewVisible) {
-        previewPanel.style.display = 'none';
-        toggleBtn.textContent = '👁️ 显示';
-        document.querySelector('.editor-main').style.gridTemplateColumns = '1fr';
-      } else {
-        previewPanel.style.display = 'block';
-        toggleBtn.textContent = '👁️ 隐藏';
-        document.querySelector('.editor-main').style.gridTemplateColumns = '1fr 1fr';
-      }
-      
-      previewVisible = !previewVisible;
+      previewPanel.hidden = !previewPanel.hidden;
+      toggleBtn.textContent = previewPanel.hidden ? '显示预览' : '隐藏预览';
+      toggleBtn.setAttribute('aria-expanded', String(!previewPanel.hidden));
+      document.querySelector('.editor-main').classList.toggle('preview-hidden', previewPanel.hidden);
     }
 
     // 导出 PDF
@@ -281,11 +267,6 @@
       }
 
       const preview = document.getElementById('previewContent');
-      const originalDisplay = preview.style.display;
-      
-      // 临时显示预览内容
-      preview.style.display = 'block';
-      
       const opt = {
         margin: [10, 10, 10, 10],
         filename: 'markdown-document.pdf',
@@ -295,10 +276,8 @@
       };
 
       html2pdf().set(opt).from(preview).save().then(() => {
-        preview.style.display = originalDisplay;
         showToast('PDF 导出成功！');
       }).catch(error => {
-        preview.style.display = originalDisplay;
         showToast('PDF 导出失败: ' + error.message);
         console.error('PDF export error:', error);
       });
@@ -328,10 +307,12 @@
     // 清空编辑器
     function clearEditor() {
       if (confirm('确定要清空所有内容吗？此操作不可撤销。')) {
+        clearTimeout(autoSaveTimer);
         editor.value = '';
         updatePreview();
         updateCharCount();
         localStorage.removeItem('markdownEditor_content');
+        localStorage.removeItem('markdownEditor_timestamp');
         showToast('编辑器已清空');
       }
     }

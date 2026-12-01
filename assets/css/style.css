@@ -1,31 +1,26 @@
-:root{
-  --bg: #fafafa;
-  --fg: #1a1a1a;
-  --muted: #6b7280;
-  --accent: #3b82f6;
-  --accent-hover: #2563eb;
-  --card: #ffffff;
-  --panel-bg: #f9fafb;
-  --border: #e5e7eb;
-  --shadow: rgba(0, 0, 0, 0.1);
-  --shadow-lg: rgba(0, 0, 0, 0.15);
-  --gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+@import url("./tokens.css");
+
+:root {
+  --bg: var(--page);
+  --fg: var(--ink);
+  --muted: var(--quiet);
+  --accent: var(--action);
+  --accent-hover: var(--action-hover);
+  --card: var(--surface);
+  --panel-bg: var(--inset);
+  --border: var(--line);
+  --shadow: rgba(25, 41, 35, .06);
+  --shadow-lg: rgba(25, 41, 35, .12);
+  --gradient: var(--action);
 }
-@media (prefers-color-scheme: dark){
-  :root{
-    --bg: #0f0f0f;
-    --fg: #e5e5e5;
-    --muted: #a1a1aa;
-    --accent: #60a5fa;
-    --accent-hover: #3b82f6;
-    --card: #1a1a1a;
-    --panel-bg: #171717;
-    --border: #262626;
-    --shadow: rgba(0, 0, 0, 0.3);
-    --shadow-lg: rgba(0, 0, 0, 0.4);
-    --gradient: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --shadow: rgba(0, 0, 0, .18);
+    --shadow-lg: rgba(0, 0, 0, .3);
   }
 }
+
 *{ box-sizing: border-box; }
 html,body{ height:100%; }
 body{
@@ -37,38 +32,22 @@ body{
   min-height: 100vh;
 }
 .container{ max-width: 1200px; margin: 0 auto; padding: 24px; }
-.site-header{ 
-  background: var(--gradient);
-  border-bottom: none;
-  padding: 32px 0;
-  position: relative;
-  overflow: hidden;
+.site-header {
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+  padding: 0;
 }
-.site-header::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background: rgba(255, 255, 255, 0.1);
-  backdrop-filter: blur(10px);
+.site-title {
+  margin: 0;
+  color: var(--ink);
+  font-size: clamp(1.5rem, 3.2vw, 2.25rem);
+  line-height: 1.2;
+  font-weight: 720;
 }
-.site-header .container {
-  position: relative;
-  z-index: 1;
-}
-.site-title{ 
-  margin: 0; 
-  color: white; 
-  font-size: 2.5rem; 
-  font-weight: 700;
-  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
-}
-.site-subtitle{ 
-  margin: 8px 0 0; 
-  color: rgba(255, 255, 255, 0.9); 
-  font-size: 1.1rem;
+.site-subtitle {
+  margin: 7px 0 0;
+  color: var(--quiet);
+  font-size: .95rem;
 }
 .site-footer{ 
   border-top: 1px solid var(--border); 
@@ -145,8 +124,8 @@ body{
 textarea.editor{
   width: 100%; 
   padding: 16px; 
-  border-radius: 12px; 
-  border: 2px solid var(--border); 
+  border-radius: var(--radius-control);
+  border: 1px solid var(--control-line);
   background: var(--panel-bg); 
   color: var(--fg);
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
@@ -155,60 +134,48 @@ textarea.editor{
   transition: border-color 0.2s ease;
 }
 textarea.editor:focus {
-  outline: none;
-  border-color: var(--accent);
-  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
 }
 
 button{
   appearance: none; 
-  border: 2px solid var(--accent); 
+  border: 1px solid var(--accent);
   background: var(--accent); 
   color: white; 
   padding: 12px 20px; 
-  border-radius: 8px; 
+  border-radius: var(--radius-control);
   cursor: pointer;
   font-weight: 500;
-  transition: all 0.2s ease;
+  transition: background-color .15s ease;
 }
 button:hover{ 
   background: var(--accent-hover);
   border-color: var(--accent-hover);
-  transform: translateY(-1px);
 }
-button:active {
-  transform: translateY(0);
+.back-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  color: var(--link);
+  text-decoration: none;
+  font-size: .875rem;
+  font-weight: 600;
 }
-.back-link{ 
-  color: rgba(255, 255, 255, 0.9); 
-  text-decoration: none; 
-  font-weight: 500;
-  transition: color 0.2s ease;
-}
-.back-link:hover {
-  color: white;
-}
+.back-link:hover { text-decoration: underline; }
 .error{ 
-  color: #ef4444; 
+  color: var(--danger);
   white-space: pre-wrap; 
-  background: rgba(239, 68, 68, 0.1);
+  background: var(--danger-bg);
   padding: 12px;
   border-radius: 8px;
-  border-left: 4px solid #ef4444;
+  border-left: 4px solid var(--danger);
 }
 
 /* Responsive Design */
 @media (max-width: 768px) {
   .container {
     padding: 16px;
-  }
-  
-  .site-title {
-    font-size: 2rem;
-  }
-  
-  .site-subtitle {
-    font-size: 1rem;
   }
   
   .tool-grid {
@@ -227,14 +194,6 @@ button:active {
 }
 
 @media (max-width: 480px) {
-  .site-header {
-    padding: 24px 0;
-  }
-  
-  .site-title {
-    font-size: 1.75rem;
-  }
-  
   .tool-card {
     padding: 16px;
   }

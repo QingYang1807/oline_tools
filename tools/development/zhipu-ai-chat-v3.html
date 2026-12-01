@@ -2034,6 +2034,16 @@
                 height: 80px;
             }
         }
+        .chat-home {
+            display: inline-flex;
+            align-items: center;
+            min-height: 40px;
+            color: #b8ded2;
+            font-size: .875rem;
+            text-decoration: none;
+        }
+        .chat-home:hover { text-decoration: underline; }
+        .chat-home:focus-visible { outline: 2px solid #b8ded2; outline-offset: 3px; }
     </style>
 </head>
 <body>
@@ -2055,6 +2065,7 @@
             </div>
             
             <div class="sidebar-content">
+                <a href="../../index.html" class="chat-home">← 工具箱</a>
                 <div class="chat-history-section">
                     <div class="section-title">💬 对话历史</div>
                     <div class="chat-history-list" id="chatHistoryList">

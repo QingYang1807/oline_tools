@@ -11,7 +11,6 @@
       display: flex;
       border-bottom: 2px solid var(--border);
       margin-bottom: 24px;
-      overflow-x: auto;
     }
     
     .tab-button {
@@ -23,12 +22,22 @@
       font-weight: 500;
       border-bottom: 2px solid transparent;
       transition: all 0.2s ease;
-      white-space: nowrap;
     }
     
     .tab-button.active {
-      color: var(--accent);
-      border-bottom-color: var(--accent);
+      color: var(--link);
+      border-bottom-color: var(--link);
+    }
+
+    @media (max-width: 640px) {
+      .tool-tabs {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .tab-button {
+        padding: 10px 8px;
+      }
     }
     
     .tab-button:hover {
@@ -109,28 +118,12 @@
     }
     
     .unit-categories {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-      gap: 16px;
       margin-bottom: 20px;
     }
-    
-    .unit-category {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 16px;
-    }
-    
-    .unit-category h4 {
-      margin: 0 0 12px 0;
-      color: var(--accent);
-      font-size: 16px;
-    }
-    
+
     .unit-category select {
-      width: 100%;
-      margin-bottom: 8px;
+      min-width: 0;
+      flex: 1 1 145px;
     }
     
     .timestamp-inputs {
@@ -197,18 +190,19 @@
 <body>
   <header class="site-header">
     <div class="container">
-      <a href="../../index.html" class="back-link">← 返回首页</a>
-      <h1 class="site-title">📊 数据计算工具</h1>
+
+      <a href="../../index.html" class="toolbox-home">← 工具箱</a>
+      <h1 class="site-title">数据计算器</h1>
       <p class="site-subtitle">JSON格式化、正则测试、单位换算、时间戳转换</p>
     </div>
   </header>
 
   <main class="container">
     <div class="tool-tabs">
-      <button class="tab-button active" data-tab="json">JSON 格式化</button>
-      <button class="tab-button" data-tab="regex">正则表达式测试器</button>
-      <button class="tab-button" data-tab="unit">单位换算器</button>
-      <button class="tab-button" data-tab="timestamp">时间戳转换器</button>
+      <button class="tab-button active" data-tab="json" aria-controls="json" aria-pressed="true">JSON 格式化</button>
+      <button class="tab-button" data-tab="regex" aria-controls="regex" aria-pressed="false">正则表达式测试器</button>
+      <button class="tab-button" data-tab="unit" aria-controls="unit" aria-pressed="false">单位换算器</button>
+      <button class="tab-button" data-tab="timestamp" aria-controls="timestamp" aria-pressed="false">时间戳转换器</button>
     </div>
 
     <!-- JSON 格式化 -->
@@ -266,85 +260,98 @@
     <!-- 单位换算器 -->
     <div id="unit" class="tab-content">
       <h2>单位换算器</h2>
+      <div class="input-group">
+        <label for="unit-type">换算类型</label>
+        <select id="unit-type">
+          <option value="length">长度</option>
+          <option value="weight">重量</option>
+          <option value="area">面积</option>
+          <option value="volume">体积</option>
+        </select>
+      </div>
       <div class="unit-categories">
-        <div class="unit-category">
-          <h4>长度</h4>
-          <select id="length-from">
-            <option value="m">米 (m)</option>
-            <option value="km">千米 (km)</option>
-            <option value="cm">厘米 (cm)</option>
-            <option value="mm">毫米 (mm)</option>
-            <option value="mi">英里 (mi)</option>
-            <option value="yd">码 (yd)</option>
-            <option value="ft">英尺 (ft)</option>
-            <option value="in">英寸 (in)</option>
-          </select>
-          <select id="length-to">
-            <option value="km">千米 (km)</option>
-            <option value="m" selected>米 (m)</option>
-            <option value="cm">厘米 (cm)</option>
-            <option value="mm">毫米 (mm)</option>
-            <option value="mi">英里 (mi)</option>
-            <option value="yd">码 (yd)</option>
-            <option value="ft">英尺 (ft)</option>
-            <option value="in">英寸 (in)</option>
-          </select>
+        <div class="unit-category" data-unit="length">
+          <div class="input-row">
+            <select id="length-from" aria-label="原单位">
+              <option value="m">米 (m)</option>
+              <option value="km">千米 (km)</option>
+              <option value="cm">厘米 (cm)</option>
+              <option value="mm">毫米 (mm)</option>
+              <option value="mi">英里 (mi)</option>
+              <option value="yd">码 (yd)</option>
+              <option value="ft">英尺 (ft)</option>
+              <option value="in">英寸 (in)</option>
+            </select>
+            <select id="length-to" aria-label="目标单位">
+              <option value="km">千米 (km)</option>
+              <option value="m" selected>米 (m)</option>
+              <option value="cm">厘米 (cm)</option>
+              <option value="mm">毫米 (mm)</option>
+              <option value="mi">英里 (mi)</option>
+              <option value="yd">码 (yd)</option>
+              <option value="ft">英尺 (ft)</option>
+              <option value="in">英寸 (in)</option>
+            </select>
+          </div>
         </div>
         
-        <div class="unit-category">
-          <h4>重量</h4>
-          <select id="weight-from">
-            <option value="kg">千克 (kg)</option>
-            <option value="g">克 (g)</option>
-            <option value="mg">毫克 (mg)</option>
-            <option value="lb">磅 (lb)</option>
-            <option value="oz">盎司 (oz)</option>
-          </select>
-          <select id="weight-to">
-            <option value="g">克 (g)</option>
-            <option value="kg" selected>千克 (kg)</option>
-            <option value="mg">毫克 (mg)</option>
-            <option value="lb">磅 (lb)</option>
-            <option value="oz">盎司 (oz)</option>
-          </select>
+        <div class="unit-category" data-unit="weight" hidden>
+          <div class="input-row">
+            <select id="weight-from" aria-label="原单位">
+              <option value="kg">千克 (kg)</option>
+              <option value="g">克 (g)</option>
+              <option value="mg">毫克 (mg)</option>
+              <option value="lb">磅 (lb)</option>
+              <option value="oz">盎司 (oz)</option>
+            </select>
+            <select id="weight-to" aria-label="目标单位">
+              <option value="g">克 (g)</option>
+              <option value="kg" selected>千克 (kg)</option>
+              <option value="mg">毫克 (mg)</option>
+              <option value="lb">磅 (lb)</option>
+              <option value="oz">盎司 (oz)</option>
+            </select>
+          </div>
         </div>
         
-        <div class="unit-category">
-          <h4>面积</h4>
-          <select id="area-from">
-            <option value="m2">平方米 (m²)</option>
-            <option value="km2">平方千米 (km²)</option>
-            <option value="cm2">平方厘米 (cm²)</option>
-            <option value="ha">公顷 (ha)</option>
-            <option value="ac">英亩 (ac)</option>
-            <option value="sqft">平方英尺 (sq ft)</option>
-          </select>
-          <select id="area-to">
-            <option value="km2">平方千米 (km²)</option>
-            <option value="m2" selected>平方米 (m²)</option>
-            <option value="cm2">平方厘米 (cm²)</option>
-            <option value="ha">公顷 (ha)</option>
-            <option value="ac">英亩 (ac)</option>
-            <option value="sqft">平方英尺 (sq ft)</option>
-          </select>
+        <div class="unit-category" data-unit="area" hidden>
+          <div class="input-row">
+            <select id="area-from" aria-label="原单位">
+              <option value="m2">平方米 (m²)</option>
+              <option value="km2">平方千米 (km²)</option>
+              <option value="cm2">平方厘米 (cm²)</option>
+              <option value="ha">公顷 (ha)</option>
+              <option value="ac">英亩 (ac)</option>
+              <option value="sqft">平方英尺 (sq ft)</option>
+            </select>
+            <select id="area-to" aria-label="目标单位">
+              <option value="km2">平方千米 (km²)</option>
+              <option value="m2" selected>平方米 (m²)</option>
+              <option value="cm2">平方厘米 (cm²)</option>
+              <option value="ha">公顷 (ha)</option>
+              <option value="ac">英亩 (ac)</option>
+              <option value="sqft">平方英尺 (sq ft)</option>
+            </select>
+          </div>
         </div>
         
-        <div class="unit-category">
-          <h4>体积</h4>
-          <select id="volume-from">
-            <option value="m3">立方米 (m³)</option>
-            <option value="l">升 (L)</option>
-            <option value="ml">毫升 (mL)</option>
-            <option value="gal">加仑 (gal)</option>
-            <option value="qt">夸脱 (qt)</option>
-          </select>
-          <select id="volume-to">
-            <option value="l">升 (L)</option>
-            <option value="m3" selected>立方米 (m³)</option>
-            <option value="ml">毫升 (mL)</option>
-            <option value="gal">加仑 (gal)</option>
-            <option value="qt">夸脱 (qt)</option>
-          </select>
+        <div class="unit-category" data-unit="volume" hidden>
+          <div class="input-row">
+            <select id="volume-from" aria-label="原单位">
+              <option value="m3">立方米 (m³)</option>
+              <option value="l">升 (L)</option>
+              <option value="ml">毫升 (mL)</option>
+              <option value="gal">加仑 (gal)</option>
+              <option value="qt">夸脱 (qt)</option>
+            </select>
+            <select id="volume-to" aria-label="目标单位">
+              <option value="l">升 (L)</option>
+              <option value="m3" selected>立方米 (m³)</option>
+              <option value="ml">毫升 (mL)</option>
+              <option value="gal">加仑 (gal)</option>
+              <option value="qt">夸脱 (qt)</option>
+            </select>
+          </div>
         </div>
       </div>
       
@@ -399,11 +406,13 @@
     document.querySelectorAll('.tab-button').forEach(button => {
       button.addEventListener('click', () => {
         // 移除所有活动状态
-        document.querySelectorAll('.tab-button').forEach(btn => btn.classList.remove('active'));
+        document.querySelectorAll('.tab-button').forEach(btn => {
+          btn.classList.toggle('active', btn === button);
+          btn.setAttribute('aria-pressed', String(btn === button));
+        });
         document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
         
         // 添加当前活动状态
-        button.classList.add('active');
         document.getElementById(button.dataset.tab).classList.add('active');
       });
     });
@@ -457,12 +466,17 @@
       const pattern = document.getElementById('regex-pattern').value.trim();
       const text = document.getElementById('regex-text').value;
       
-      if (!pattern || !text) return;
-      
+      const container = document.getElementById('regex-matches');
+      container.replaceChildren();
+      if (!pattern) {
+        showResult('regex-result', '请输入正则表达式');
+        return;
+      }
+
       try {
-        const flags = getRegexFlags();
-        const regex = new RegExp(pattern, flags);
-        const matches = [...text.matchAll(regex)];
+        const regex = new RegExp(pattern, getRegexFlags());
+        const firstMatch = regex.global ? null : regex.exec(text);
+        const matches = regex.global ? [...text.matchAll(regex)] : firstMatch ? [firstMatch] : [];
         
         if (matches.length === 0) {
           showResult('regex-result', '❌ 没有找到匹配项');
@@ -488,15 +502,14 @@
 
     function displayMatches(matches) {
       const container = document.getElementById('regex-matches');
-      container.innerHTML = '';
-      
       matches.forEach((match, index) => {
         const matchDiv = document.createElement('div');
         matchDiv.className = 'match-item';
         matchDiv.innerHTML = `
-          <div class="match-text">匹配 ${index + 1}: "${match[0]}"</div>
+          <div class="match-text"></div>
           <div class="match-details">位置: ${match.index}, 长度: ${match[0].length}</div>
         `;
+        matchDiv.querySelector('.match-text').textContent = `匹配 ${index + 1}: "${match[0]}"`;
         container.appendChild(matchDiv);
       });
     }
@@ -541,49 +554,38 @@
       }
     };
 
+    const unitType = document.getElementById('unit-type');
+    unitType.addEventListener('change', () => {
+      document.querySelectorAll('[data-unit]').forEach(group => {
+        group.hidden = group.dataset.unit !== unitType.value;
+      });
+      document.getElementById('unit-result').style.display = 'none';
+    });
+
     document.getElementById('convert-unit').addEventListener('click', () => {
-      const value = parseFloat(document.getElementById('unit-value').value);
-      if (isNaN(value)) return;
-      
-      // 确定单位类型
-      let unitType = 'length';
-      let fromUnit = document.getElementById('length-from').value;
-      let toUnit = document.getElementById('length-to').value;
-      
-      if (document.getElementById('weight-from').value && document.getElementById('weight-to').value) {
-        unitType = 'weight';
-        fromUnit = document.getElementById('weight-from').value;
-        toUnit = document.getElementById('weight-to').value;
-      } else if (document.getElementById('area-from').value && document.getElementById('area-to').value) {
-        unitType = 'area';
-        fromUnit = document.getElementById('area-from').value;
-        toUnit = document.getElementById('area-to').value;
-      } else if (document.getElementById('volume-from').value && document.getElementById('volume-to').value) {
-        unitType = 'volume';
-        fromUnit = document.getElementById('volume-from').value;
-        toUnit = document.getElementById('volume-to').value;
+      const value = document.getElementById('unit-value').valueAsNumber;
+      if (!Number.isFinite(value)) {
+        showResult('unit-result', '请输入有效的数值');
+        return;
       }
-      
-      const conversions = unitConversions[unitType];
-      if (conversions && conversions[fromUnit] && conversions[toUnit]) {
-        const baseValue = value * conversions[fromUnit];
-        const result = baseValue / conversions[toUnit];
-        showResult('unit-result', `${value} ${fromUnit} = ${result.toFixed(6)} ${toUnit}`);
-      }
+      const type = unitType.value;
+      const from = document.getElementById(`${type}-from`).value;
+      const to = document.getElementById(`${type}-to`).value;
+      const conversions = unitConversions[type];
+      const result = value * conversions[from] / conversions[to];
+      showResult('unit-result', `${value} ${from} = ${result.toFixed(6)} ${to}`);
     });
 
     // 时间戳转换器
     document.getElementById('timestamp-to-date').addEventListener('click', () => {
       const input = document.getElementById('timestamp-input').value.trim();
-      if (!input) return;
-      
-      let timestamp = parseFloat(input);
-      if (isNaN(timestamp)) return;
-      
-      // 如果时间戳是10位（秒），转换为毫秒
-      if (timestamp.toString().length === 10) {
-        timestamp *= 1000;
+      if (!/^[+-]?\d+(?:\.\d+)?$/.test(input)) {
+        showResult('timestamp-result', '❌ 无效的时间戳');
+        return;
       }
+
+      // 按常见 Unix 时间戳长度区分秒和毫秒。
+      const timestamp = /^[-+]?\d{1,10}(?:\.\d+)?$/.test(input) ? Number(input) * 1000 : Number(input);
       
       try {
         const date = new Date(timestamp);

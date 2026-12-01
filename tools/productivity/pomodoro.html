@@ -210,8 +210,9 @@
 <body>
   <header class="site-header">
     <div class="container">
-      <a href="../../index.html" class="back-link">← 返回工具箱</a>
-      <h1 class="site-title">🍅 番茄钟待办事项</h1>
+
+      <a href="../../index.html" class="toolbox-home">← 工具箱</a>
+      <h1 class="site-title">番茄钟待办</h1>
       <p class="site-subtitle">专注工作，高效管理任务</p>
     </div>
   </header>
@@ -352,8 +353,8 @@
         this.resetBtn.addEventListener('click', () => this.reset());
         
         this.workTimeInput.addEventListener('change', () => {
-          this.workTime = parseInt(this.workTimeInput.value);
-          if (this.currentMode === 'work' && !this.isRunning) {
+          this.workTime = this.readDuration(this.workTimeInput, this.workTime);
+          if (this.currentMode === 'work' && !this.isRunning && !this.isPaused) {
             this.timeLeft = this.workTime * 60;
             this.totalTime = this.workTime * 60;
             this.updateDisplay();
@@ -361,22 +362,32 @@
         });
         
         this.shortBreakInput.addEventListener('change', () => {
-          this.shortBreakTime = parseInt(this.shortBreakInput.value);
+          this.shortBreakTime = this.readDuration(this.shortBreakInput, this.shortBreakTime);
         });
         
         this.longBreakInput.addEventListener('change', () => {
-          this.longBreakTime = parseInt(this.longBreakInput.value);
+          this.longBreakTime = this.readDuration(this.longBreakInput, this.longBreakTime);
         });
       }
       
+      readDuration(input, previous) {
+        const value = input.valueAsNumber;
+        if (!Number.isInteger(value) || value < Number(input.min) || value > Number(input.max)) {
+          input.value = previous;
+          return previous;
+        }
+        return value;
+      }
+
       start() {
         this.isRunning = true;
         this.isPaused = false;
         this.startBtn.disabled = true;
         this.pauseBtn.disabled = false;
         
+        const endTime = Date.now() + this.timeLeft * 1000;
         this.interval = setInterval(() => {
-          this.timeLeft--;
+          this.timeLeft = Math.max(0, Math.ceil((endTime - Date.now()) / 1000));
           this.updateDisplay();
           
           if (this.timeLeft <= 0) {
@@ -427,9 +438,10 @@
         this.playNotificationSound();
         
         if (this.currentMode === 'work') {
+          this.checkNewDay();
           this.completedPomodoros++;
           this.todayPomodoros++;
-          this.totalFocusTime += this.workTime;
+          this.totalFocusTime += this.totalTime / 60;
           
           // 每4个番茄钟后是长休息
           if (this.completedPomodoros % 4 === 0) {

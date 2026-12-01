@@ -41,7 +41,7 @@
     
     .calendar-grid {
       display: grid;
-      grid-template-columns: repeat(7, 1fr);
+      grid-template-columns: repeat(7, minmax(0, 1fr));
       gap: 1px;
       background: var(--border);
       border-radius: 8px;
@@ -92,6 +92,7 @@
     .day-events {
       font-size: 12px;
       line-height: 1.2;
+      overflow-wrap: anywhere;
     }
     
     .event-dot {
@@ -258,8 +259,9 @@
   <header class="site-header">
     <div class="container">
       <div style="display: flex; align-items: center; gap: 16px;">
-        <a href="../../index.html" class="back-link">← 返回工具箱</a>
-        <h1 class="site-title">📅 轻量化日历</h1>
+
+        <a href="../../index.html" class="toolbox-home">← 工具箱</a>
+        <h1 class="site-title">轻量日历</h1>
       </div>
       <p class="site-subtitle">简洁的日历应用，支持在网页中写下计划</p>
     </div>
@@ -341,6 +343,7 @@
       document.getElementById('year').textContent = new Date().getFullYear();
       loadPlans();
       renderCalendar();
+      updatePlansDisplay();
       updateStats();
     });
 
@@ -434,7 +437,6 @@
       
       // 计算日历数据
       const firstDay = new Date(year, month, 1);
-      const lastDay = new Date(year, month + 1, 0);
       const startDate = new Date(firstDay);
       startDate.setDate(startDate.getDate() - firstDay.getDay());
       
@@ -519,16 +521,17 @@
       
       // 更新日期信息
       const today = new Date();
-      const diffTime = Math.abs(selectedDate - today);
-      const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+      const selectedDay = Date.UTC(selectedDate.getFullYear(), selectedDate.getMonth(), selectedDate.getDate());
+      const todayDay = Date.UTC(today.getFullYear(), today.getMonth(), today.getDate());
+      const diffDays = (selectedDay - todayDay) / 86400000;
       
       let dateInfo = '';
       if (diffDays === 0) {
         dateInfo = '今天';
-      } else if (diffDays === 1) {
-        dateInfo = selectedDate > today ? '明天' : '昨天';
-      } else if (diffDays <= 7) {
-        dateInfo = selectedDate > today ? `${diffDays}天后` : `${diffDays}天前`;
+      } else if (Math.abs(diffDays) === 1) {
+        dateInfo = diffDays > 0 ? '明天' : '昨天';
+      } else if (Math.abs(diffDays) <= 7) {
+        dateInfo = diffDays > 0 ? `${diffDays}天后` : `${-diffDays}天前`;
       }
       
       document.getElementById('dateInfo').textContent = dateInfo;
@@ -548,20 +551,23 @@
 
     // 导航函数
     function previousMonth() {
-      currentDate.setMonth(currentDate.getMonth() - 1);
-      renderCalendar();
+      changeMonth(-1);
     }
 
     function nextMonth() {
-      currentDate.setMonth(currentDate.getMonth() + 1);
+      changeMonth(1);
+    }
+
+    function changeMonth(offset) {
+      currentDate = new Date(currentDate.getFullYear(), currentDate.getMonth() + offset, 1);
       renderCalendar();
+      updateStats();
     }
 
     function goToToday() {
       currentDate = new Date();
-      selectedDate = new Date();
-      renderCalendar();
-      updatePlansDisplay();
+      selectDate(currentDate);
+      updateStats();
     }
 
     // 工具函数

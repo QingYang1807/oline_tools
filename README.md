@@ -1,42 +1,24 @@
-# 工具箱门户
+# 清扬工具箱
 
-一个简约、好用、适配大中小屏的静态门户首页，聚合仓库内各类轻量工具。原先放在根目录的 HTML 预览工具已迁移至开发工具分类目录。
+[打开在线工具箱](https://tools.qingyang.ai/) · [设计规范](DESIGN.md) · [工具与验收范围](TOOLS_README.md)
 
-## 访问入口
+首页包含文档编辑、开发、日常实用和效率工具。`tools-portal.html` 跳转至首页，原工具路径仍可直接访问。
 
-- 门户首页：打开仓库根目录 `index.html`
-- HTML 代码在线预览工具：`tools/development/html-preview/index.html`
-- 工具聚合页（旧版视觉）：`tools-portal.html`
+## 本地运行
 
-## 目录结构
-
-```
-/workspace/
-├── index.html                         # 全新门户首页（自适应多设备）
-├── tools/
-│   └── development/
-│       └── html-preview/
-│           ├── index.html            # HTML 预览工具页面
-│           ├── examples.js           # 示例代码
-│           ├── README.md             # 工具说明（原根目录）
-│           └── 使用说明.md           # 使用说明（原根目录）
-├── assets/
-│   └── css/
-│       └── style.css                 # 门户通用样式
-└── tools-portal.html                 # 旧版工具门户（保留，可访问）
+```sh
+python3 -m http.server 8000 --bind 127.0.0.1
 ```
 
-## 快捷键
+打开 <http://127.0.0.1:8000/>。首页支持 Ctrl 或 ⌘ + K 定位搜索、Escape 清空、Enter 打开单条结果。
 
-- Ctrl/⌘ + K：聚焦搜索框
-- ESC：清空搜索并移除焦点
+## 浏览器回归
 
-## 说明
+浏览器测试需要 Node.js 18+、已安装的 Google Chrome，以及能访问工具所需 CDN 的网络。在本地静态服务器启动后运行：
 
-- 所有工具均为纯前端实现，无需安装，隐私友好。
-- 如果你在 `tools-portal.html` 中使用“HTML预览工具”入口，已自动跳转到新位置。
+```sh
+npm ci
+npm test
+```
 
-## 开发
-
-- 样式复用 `assets/css/style.css`，请保持风格一致。
-- 新增工具时建议在相应分类目录下创建文件并在首页添加入口。
+`npm test -- --directory` 只检查目录和入口。使用其他端口或验证线上构建时，通过 `BASE_URL` 指定根地址。测试使用独立浏览器上下文、合成内容和本地接口。SQL 的 AI 模式、智谱及腾讯 COS 的真实服务需要相应配置和凭据。

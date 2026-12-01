@@ -344,6 +344,35 @@
             cursor: grabbing;
         }
 
+        .render-error {
+            max-width: 36rem;
+            margin: 0 auto;
+            padding: 1rem;
+            text-align: left;
+            color: var(--ink);
+        }
+
+        .render-error h3 {
+            color: var(--danger);
+        }
+
+        .render-error details {
+            margin-top: 1rem;
+        }
+
+        .render-error summary {
+            cursor: pointer;
+        }
+
+        .render-error pre {
+            padding: .75rem;
+            background: var(--inset);
+            border-radius: var(--radius-control);
+            font-family: var(--font-mono);
+            white-space: pre-wrap;
+            overflow-wrap: anywhere;
+        }
+
         /* 响应式设计 */
         @media (max-width: 768px) {
             .main-content {
@@ -369,11 +398,14 @@
             }
         }
     </style>
+    <link rel="stylesheet" href="../../assets/css/tokens.css">
+    <link rel="stylesheet" href="../../assets/css/diagram.css">
 </head>
-<body>
+<body class="diagram-tool">
     <div class="container">
         <div class="header">
-            <h1>🎨 Mermaid 可视化渲染器 v3</h1>
+            <a href="../../index.html" class="toolbox-home">← 工具箱</a>
+            <h1>Mermaid 可视化渲染器 v3</h1>
             <p>全格式支持版本：支持所有 Mermaid 图表类型、自动语法修复、全屏查看、缩放控制、拖拽平移等功能</p>
         </div>
 
@@ -413,12 +445,12 @@
                     <button class="btn btn-secondary" onclick="downloadImage()">
                         <span>💾</span> 下载图片
                     </button>
-                    <button class="btn btn-secondary" onclick="showFixedCode()" style="background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);">
+                    <button class="btn btn-secondary" onclick="showFixedCode()">
                         <span>🔧</span> 查看修复建议
                     </button>
                 </div>
 
-                <div id="statusMessage" class="status-message"></div>
+                <div id="statusMessage" class="status-message" role="status"></div>
             </div>
 
             <div class="preview-panel">
@@ -828,13 +860,14 @@ Executor --> PG`
             let code = document.getElementById('mermaidCode').value.trim();
             const container = document.getElementById('mermaidContainer');
             
+            document.getElementById('zoomBtn').disabled = true;
+            container.replaceChildren();
             if (!code) {
                 showStatus('请输入 Mermaid 代码', 'error');
                 return;
             }
 
             showLoading(true);
-            container.innerHTML = '';
 
             try {
                 // 尝试自动修复语法
@@ -851,7 +884,7 @@ Executor --> PG`
                 const id = 'mermaid-' + Date.now();
                 
                 // 渲染 Mermaid 图表
-                const { svg } = await mermaid.render(id, code);
+                const { svg } = await mermaid.render(id, code, container);
                 container.innerHTML = svg;
                 
                 // 启用放大按钮
@@ -865,29 +898,22 @@ Executor --> PG`
                 }
             } catch (error) {
                 console.error('Mermaid 渲染错误:', error);
-                
-                // 提供更详细的错误信息
-                let errorMessage = error.message || '未知错误';
-                let errorDetails = '';
-                
-                // 尝试解析错误信息
-                if (errorMessage.includes('Parse error')) {
-                    errorDetails = '<p><strong>语法错误提示：</strong></p><ul>';
-                    errorDetails += '<li>检查 subgraph 标签是否用引号包裹（如：subgraph ID["标签文本"]）</li>';
-                    errorDetails += '<li>检查节点标签中的特殊字符是否用引号包裹</li>';
-                    errorDetails += '<li>确保所有括号、方括号、花括号正确配对</li>';
-                    errorDetails += '<li>检查是否使用了不支持的字符或格式</li>';
-                    errorDetails += '</ul>';
-                    errorDetails += '<p style="margin-top: 15px;"><button onclick="showFixedCode()" style="padding: 10px 20px; background: #4facfe; color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: 600;">🔧 查看修复建议</button></p>';
-                }
-                
-                container.innerHTML = `<div style="color: #dc3545; padding: 20px; text-align: left; max-width: 600px; margin: 0 auto;">
-                    <h3 style="text-align: center; margin-bottom: 15px;">渲染错误</h3>
-                    <p style="background: #fff3cd; padding: 10px; border-radius: 5px; margin-bottom: 15px;"><strong>错误信息：</strong>${errorMessage}</p>
-                    ${errorDetails}
-                    <p style="margin-top: 15px; color: #666; font-size: 0.9em;">提示：系统已尝试自动修复常见语法问题，如仍有错误，请点击"查看修复建议"按钮获取帮助。</p>
+                const message = error.message || String(error);
+                const line = message.match(/Parse error on line (\d+)/i)?.[1];
+
+                container.innerHTML = `<div class="render-error">
+                    <h3>渲染错误</h3>
+                    <p></p>
+                    <details>
+                        <summary>技术详情</summary>
+                        <pre></pre>
+                    </details>
                 </div>`;
-                showStatus('渲染失败：' + errorMessage, 'error');
+                container.querySelector('p').textContent = line
+                    ? `第 ${line} 行附近有语法错误。请检查引号和括号是否配对，再重新渲染。`
+                    : '请检查图表类型和代码语法后重新渲染。';
+                container.querySelector('pre').textContent = message;
+                showStatus('渲染失败，请检查代码', 'error');
             } finally {
                 showLoading(false);
             }
@@ -896,7 +922,7 @@ Executor --> PG`
         async function copyAsImage() {
             const container = document.getElementById('mermaidContainer');
             
-            if (!container.innerHTML || container.innerHTML.trim() === '') {
+            if (!container.firstElementChild?.matches('svg')) {
                 showStatus('请先渲染图表', 'error');
                 return;
             }
@@ -943,7 +969,7 @@ Executor --> PG`
         async function downloadImage() {
             const container = document.getElementById('mermaidContainer');
             
-            if (!container.innerHTML || container.innerHTML.trim() === '') {
+            if (!container.firstElementChild?.matches('svg')) {
                 showStatus('请先渲染图表', 'error');
                 return;
             }
@@ -986,7 +1012,7 @@ Executor --> PG`
         }
 
         // 显示修复后的代码
-        function showFixedCode() {
+        async function showFixedCode() {
             const code = document.getElementById('mermaidCode').value.trim();
             if (!code) {
                 showStatus('请先输入 Mermaid 代码', 'error');
@@ -996,7 +1022,11 @@ Executor --> PG`
             const fixed = autoFixMermaidSyntax(code);
             
             if (fixed === code) {
-                showStatus('代码无需修复，语法正确！', 'success');
+                if (await mermaid.parse(code, { suppressErrors: true })) {
+                    showStatus('代码无需修复，语法正确！', 'success');
+                    return;
+                }
+                showStatus('未找到可自动修复的问题，请检查 Mermaid 语法', 'error');
             } else {
                 // 创建模态框显示修复后的代码
                 const modal = document.createElement('div');
@@ -1028,7 +1058,7 @@ Executor --> PG`
                 content.innerHTML = `
                     <h2 style="margin-bottom: 20px; color: #333;">🔧 代码修复建议</h2>
                     <p style="margin-bottom: 15px; color: #666;">检测到语法问题，以下是修复后的代码：</p>
-                    <textarea id="fixedCode" style="width: 100%; min-height: 300px; padding: 15px; border: 2px solid #e9ecef; border-radius: 8px; font-family: monospace; font-size: 14px; line-height: 1.5;">${fixed}</textarea>
+                    <textarea id="fixedCode" style="width: 100%; min-height: 300px; padding: 15px; border: 2px solid #e9ecef; border-radius: 8px; font-family: monospace; font-size: 14px; line-height: 1.5;"></textarea>
                     <div style="margin-top: 20px; display: flex; gap: 10px;">
                         <button onclick="applyFixedCode()" style="padding: 10px 20px; background: #4facfe; color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: 600;">应用修复</button>
                         <button onclick="copyFixedCode()" style="padding: 10px 20px; background: #28a745; color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: 600;">复制代码</button>
@@ -1036,6 +1066,7 @@ Executor --> PG`
                     </div>
                 `;
                 
+                content.querySelector('#fixedCode').value = fixed;
                 modal.appendChild(content);
                 document.body.appendChild(modal);
                 
@@ -1082,7 +1113,7 @@ Executor --> PG`
             const container = document.getElementById('mermaidContainer');
             const fullscreenContainer = document.getElementById('fullscreenContainer');
             
-            if (!container.innerHTML || container.innerHTML.trim() === '') {
+            if (!container.firstElementChild?.matches('svg')) {
                 showStatus('请先渲染图表', 'error');
                 return;
             }

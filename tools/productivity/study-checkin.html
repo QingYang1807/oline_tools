@@ -245,14 +245,15 @@
 <body>
   <header class="site-header">
     <div class="container">
-      <h1 class="site-title">📚 学习打卡面板</h1>
+      <a href="../../index.html" class="toolbox-home">← 工具箱</a>
+      <h1 class="site-title">学习打卡</h1>
       <p class="site-subtitle">养成好习惯，每天进步一点点</p>
     </div>
   </header>
 
   <main class="container">
     <div class="checkin-container">
-      <a href="../../index.html" class="back-link">返回工具箱</a>
+
       
       <div class="date-header">
         <div class="date-display" id="currentDate"></div>
@@ -378,12 +379,11 @@
       document.getElementById('totalTasks').textContent = tasks.length;
       document.getElementById('currentStreak').textContent = calculateStreak();
       
-      const totalCompleted = Object.values(checkinData).reduce((total, dayData) => {
-        return total + Object.values(dayData).filter(Boolean).length;
-      }, 0);
-      
-      const totalPossible = tasks.length * Object.keys(checkinData).length;
-      const completionRate = totalPossible > 0 ? Math.round((totalCompleted / totalPossible) * 100) : 0;
+      const taskIDs = tasks.map(task => task.id);
+      const trackedDays = Object.values(checkinData).filter(day => taskIDs.some(id => Object.hasOwn(day, id)));
+      const totalCompleted = trackedDays.reduce((total, day) => total + taskIDs.filter(id => day[id]).length, 0);
+      const totalPossible = taskIDs.length * trackedDays.length;
+      const completionRate = totalPossible > 0 ? Math.round(totalCompleted / totalPossible * 100) : 0;
       document.getElementById('completionRate').textContent = completionRate + '%';
     }
     
@@ -401,33 +401,32 @@
       taskList.style.display = 'block';
       emptyState.style.display = 'none';
       
-      const today = getDateKey(new Date());
-      if (!checkinData[today]) {
-        checkinData[today] = {};
-      }
-      
-      taskList.innerHTML = tasks.map(task => {
-        const isCompleted = checkinData[today][task.id] || false;
-        const statusClass = isCompleted ? 'status-completed' : 'status-pending';
-        const statusText = isCompleted ? '已完成' : '待完成';
-        
-        return `
-          <div class="task-item">
-            <input type="checkbox" 
-                   class="task-checkbox" 
-                   id="task-${task.id}" 
-                   ${isCompleted ? 'checked' : ''}
-                   onchange="toggleTask(${task.id})">
-            <div class="task-content">
-              <h4 class="task-title">${task.title}</h4>
-              <p class="task-description">${task.description || '无描述'}</p>
-            </div>
-            <span class="task-status ${statusClass}">${statusText}</span>
+      const today = checkinData[getDateKey(new Date())];
+      taskList.replaceChildren(...tasks.map(task => {
+        const isCompleted = today?.[task.id] === true;
+        const item = document.createElement('div');
+        item.className = 'task-item';
+        item.innerHTML = `
+          <input type="checkbox" class="task-checkbox">
+          <div class="task-content">
+            <h4 class="task-title"></h4>
+            <p class="task-description"></p>
           </div>
+          <span class="task-status"></span>
         `;
-      }).join('');
+        const checkbox = item.querySelector('input');
+        checkbox.checked = isCompleted;
+        checkbox.setAttribute('aria-label', task.title);
+        checkbox.addEventListener('change', () => toggleTask(task.id));
+        item.querySelector('.task-title').textContent = task.title;
+        item.querySelector('.task-description').textContent = task.description || '无描述';
+        const status = item.querySelector('.task-status');
+        status.classList.add(isCompleted ? 'status-completed' : 'status-pending');
+        status.textContent = isCompleted ? '已完成' : '待完成';
+        return item;
+      }));
     }
-    
+
     // 切换任务状态
     function toggleTask(taskId) {
       const today = getDateKey(new Date());
@@ -513,7 +512,7 @@
     
     // 获取日期键
     function getDateKey(date) {
-      return date.toISOString().split('T')[0];
+      return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
     }
     
     // 获取今日任务
@@ -523,22 +522,17 @@
     
     // 计算连续天数
     function calculateStreak() {
-      const dates = Object.keys(checkinData).sort().reverse();
+      const date = new Date();
+      const hasCheckin = day => getTodayTasks().some(task => checkinData[getDateKey(day)]?.[task.id]);
       let streak = 0;
-      
-      for (const date of dates) {
-        const dayTasks = getTodayTasks();
-        const completedCount = dayTasks.filter(task => 
-          checkinData[date] && checkinData[date][task.id]
-        ).length;
-        
-        if (completedCount > 0) {
-          streak++;
-        } else {
-          break;
-        }
+
+      // 今天还有机会完成第一次打卡，先从昨天的记录计算已有连续天数。
+      if (!hasCheckin(date)) date.setDate(date.getDate() - 1);
+      while (hasCheckin(date)) {
+        streak++;
+        date.setDate(date.getDate() - 1);
       }
-      
+
       return streak;
     }
   </script>

@@ -322,26 +322,16 @@
 }
 
 /* 代码高亮 */
-.markdown-preview .language-javascript,
-.markdown-preview .language-js {
-  color: #f8f8f2;
+.markdown-preview .token.comment {
+  color: var(--muted);
 }
 
-.markdown-preview .language-python,
-.markdown-preview .language-py {
-  color: #f8f8f2;
+.markdown-preview .token.keyword {
+  font-weight: 600;
 }
 
-.markdown-preview .language-html {
-  color: #f8f8f2;
-}
-
-.markdown-preview .language-css {
-  color: #f8f8f2;
-}
-
-.markdown-preview .language-json {
-  color: #f8f8f2;
+.markdown-preview .token.string {
+  color: var(--link);
 }
 
 /* 错误提示 */

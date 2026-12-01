@@ -6,22 +6,13 @@
   <title>LaTeX 数学公式编辑器 · 工具箱</title>
   <link rel="stylesheet" href="../../assets/css/style.css">
   <meta name="color-scheme" content="light dark">
-  <script src="https://polyfill.io/v3/polyfill.min.js?features=es6"></script>
-  <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
   <script>
     window.MathJax = {
-      tex: {
-        inlineMath: [['$', '$'], ['\\(', '\\)']],
-        displayMath: [['$$', '$$'], ['\\[', '\\]']],
-        processEscapes: true,
-        processEnvironments: true
-      },
-      options: {
-        skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre']
-      }
+      startup: { typeset: false }
     };
   </script>
+  <script id="MathJax-script" defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
   <style>
     .latex-editor {
       display: grid;
@@ -38,6 +29,7 @@
     }
     
     .input-panel, .output-panel {
+      min-width: 0;
       background: var(--card);
       border: 1px solid var(--border);
       border-radius: 16px;
@@ -184,6 +176,8 @@
     }
     
     .math-display {
+      max-width: 100%;
+      overflow-x: auto;
       font-size: 1.2em;
       line-height: 1.6;
     }
@@ -196,9 +190,10 @@
 <body>
   <header class="site-header">
     <div class="container">
-      <h1 class="site-title">🧮 LaTeX 数学公式编辑器</h1>
+      <a href="../../index.html" class="toolbox-home">← 工具箱</a>
+      <h1 class="site-title">LaTeX 公式编辑器</h1>
       <p class="site-subtitle">输入LaTeX公式，实时渲染，支持复制markdown源码和导出PNG图片</p>
-      <a href="../../index.html" class="back-link">← 返回工具箱</a>
+
     </div>
   </header>
 
@@ -316,45 +311,63 @@
       renderTimeout = setTimeout(renderFormula, 300);
     });
 
+    function parseFormula(source) {
+      const delimiters = [
+        ['\\[', '\\]', true],
+        ['\\(', '\\)', false],
+        ['$$', '$$', true],
+        ['$', '$', false]
+      ];
+      for (const [start, end, display] of delimiters) {
+        if (source.length >= start.length + end.length && source.startsWith(start) && source.endsWith(end)) {
+          return { formula: source.slice(start.length, -end.length).trim(), display };
+        }
+      }
+      return { formula: source, display: true };
+    }
+
     // 渲染公式
-    function renderFormula() {
-      const formula = latexInput.value.trim();
-      
+    async function renderFormula() {
+      clearTimeout(renderTimeout);
+      const source = latexInput.value.trim();
+      const { formula, display } = parseFormula(source);
+
       if (!formula) {
-        outputDisplay.innerHTML = '输入LaTeX公式后，这里将显示渲染结果';
+        outputDisplay.textContent = '输入LaTeX公式后，这里将显示渲染结果';
         outputDisplay.className = 'output-display';
-        return;
+        return false;
       }
 
+      if (!window.MathJax?.startup?.promise) {
+        showError('渲染库加载失败，请刷新页面后重试');
+        return false;
+      }
       try {
-        // 检测是否为行内公式
-        const isInline = !formula.includes('\\[') && !formula.includes('\\]') && 
-                        !formula.includes('$$') && !formula.includes('\\begin{');
-        
-        if (isInline) {
-          outputDisplay.innerHTML = `<div class="math-display inline-math">\\(${formula}\\)</div>`;
-        } else {
-          outputDisplay.innerHTML = `<div class="math-display">\\[${formula}\\]</div>`;
+        await MathJax.startup.promise;
+        const rendered = await MathJax.tex2chtmlPromise(formula, { display });
+        if (source !== latexInput.value.trim()) return false;
+        if (rendered.querySelector('mjx-merror')) {
+          showError('公式渲染失败，请检查语法');
+          return false;
         }
-        
+        const content = document.createElement('div');
+        content.className = display ? 'math-display' : 'math-display inline-math';
+        content.appendChild(rendered);
+        outputDisplay.replaceChildren(content);
+        document.getElementById('MJX-CHTML-styles')?.remove();
+        document.head.appendChild(MathJax.chtmlStylesheet());
         outputDisplay.className = 'output-display has-content';
-        
-        // 重新渲染MathJax
-        if (window.MathJax) {
-          MathJax.typesetPromise([outputDisplay]).catch(err => {
-            console.error('MathJax渲染错误:', err);
-            showError('公式渲染失败，请检查语法');
-          });
-        }
+        return true;
       } catch (error) {
         console.error('渲染错误:', error);
-        showError('公式渲染失败，请检查语法');
+        if (source === latexInput.value.trim()) showError('公式渲染失败，请检查语法');
+        return false;
       }
     }
 
     // 显示错误
     function showError(message) {
-      outputDisplay.innerHTML = message;
+      outputDisplay.textContent = message;
       outputDisplay.className = 'output-display error';
     }
 
@@ -363,7 +376,7 @@
 
     // 复制Markdown源码
     copyMarkdownBtn.addEventListener('click', () => {
-      const formula = latexInput.value.trim();
+      const { formula } = parseFormula(latexInput.value.trim());
       if (!formula) {
         showNotification('请先输入公式');
         return;
@@ -386,7 +399,7 @@
 
     // 复制行内公式
     copyInlineBtn.addEventListener('click', () => {
-      const formula = latexInput.value.trim();
+      const { formula } = parseFormula(latexInput.value.trim());
       if (!formula) {
         showNotification('请先输入公式');
         return;
@@ -408,26 +421,19 @@
     });
 
     // 导出PNG图片
-    exportPngBtn.addEventListener('click', () => {
-      const formula = latexInput.value.trim();
+    exportPngBtn.addEventListener('click', async () => {
+      const { formula } = parseFormula(latexInput.value.trim());
       if (!formula) {
         showNotification('请先输入公式');
         return;
       }
 
-      // 等待MathJax渲染完成
-      if (window.MathJax) {
-        MathJax.typesetPromise([outputDisplay]).then(() => {
-          setTimeout(() => {
-            exportToPng();
-          }, 100);
-        }).catch(err => {
-          console.error('导出前渲染失败:', err);
-          showNotification('导出失败，请检查公式语法');
-        });
-      } else {
-        exportToPng();
+      if (!await renderFormula()) {
+        showNotification('导出失败，请检查公式语法');
+        return;
       }
+      await document.fonts.ready;
+      exportToPng();
     });
 
     // 导出PNG的具体实现
@@ -472,8 +478,7 @@
     // 清空按钮
     clearBtn.addEventListener('click', () => {
       latexInput.value = '';
-      outputDisplay.innerHTML = '输入LaTeX公式后，这里将显示渲染结果';
-      outputDisplay.className = 'output-display';
+      renderFormula();
     });
 
     // 显示通知

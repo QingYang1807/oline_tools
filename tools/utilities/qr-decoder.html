@@ -6,7 +6,8 @@
     <title>二维码解析工具</title>
     <link rel="stylesheet" href="../../assets/css/style.css">
     <meta name="color-scheme" content="light dark">
-    <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js"></script>
+    <!-- jsQR 1.4.0 · https://github.com/cozmo/jsQR · Apache-2.0 -->
+    <script defer src="vendor/jsQR-1.4.0.js"></script>
     <style>
         .qr-container {
             max-width: 800px;
@@ -14,6 +15,7 @@
         }
         
         .upload-area {
+            display: block;
             border: 2px dashed var(--border);
             border-radius: 12px;
             padding: 40px;
@@ -24,7 +26,8 @@
             margin-bottom: 24px;
         }
         
-        .upload-area:hover {
+        .upload-area:hover,
+        .upload-area:focus-within {
             border-color: var(--accent);
             background: rgba(59, 130, 246, 0.05);
         }
@@ -53,7 +56,11 @@
         }
         
         .file-input {
-            display: none;
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            overflow: hidden;
+            clip-path: inset(50%);
         }
         
         .result-section {
@@ -133,7 +140,8 @@
 <body>
     <header class="site-header">
         <div class="container">
-            <h1 class="site-title">📱 二维码解析工具</h1>
+            <a href="../../index.html" class="toolbox-home">← 工具箱</a>
+            <h1 class="site-title">二维码解析</h1>
             <p class="site-subtitle">快速解析二维码内容，支持多种输入方式</p>
         </div>
     </header>
@@ -141,17 +149,17 @@
     <main class="container">
         <div class="qr-container">
             <!-- 上传区域 -->
-            <div class="upload-area" id="uploadArea">
+            <label class="upload-area" id="uploadArea">
                 <div class="upload-icon">📷</div>
                 <div class="upload-text">拖拽二维码图片到这里，或点击选择文件</div>
                 <div class="upload-hint">支持 PNG、JPG、JPEG、GIF、BMP、WebP 格式</div>
                 <input type="file" id="fileInput" class="file-input" accept="image/*">
-            </div>
+            </label>
 
             <!-- 结果显示 -->
             <div class="result-section" id="resultSection">
                 <h3 class="result-title">解析结果</h3>
-                <div class="result-content" id="resultContent"></div>
+                <div class="result-content" id="resultContent" aria-live="polite"></div>
                 <div class="result-actions">
                     <button class="action-btn" id="copyBtn">复制内容</button>
                     <button class="action-btn secondary" id="openBtn" style="display: none;">打开链接</button>
@@ -160,7 +168,7 @@
             </div>
 
             <!-- 错误信息 -->
-            <div class="error-message" id="errorMessage" style="display: none;"></div>
+            <div class="error-message" id="errorMessage" role="alert" style="display: none;"></div>
         </div>
     </main>
 
@@ -175,9 +183,9 @@
         const errorMessage = document.getElementById('errorMessage');
 
         let currentResult = '';
+        let request = 0;
 
         // 文件上传处理
-        uploadArea.addEventListener('click', () => fileInput.click());
         uploadArea.addEventListener('dragover', handleDragOver);
         uploadArea.addEventListener('dragleave', handleDragLeave);
         uploadArea.addEventListener('drop', handleDrop);
@@ -231,7 +239,9 @@
             }
         }
 
-        function processFile(file) {
+        async function processFile(file) {
+            clearResult();
+            const currentRequest = request;
             if (!file.type.startsWith('image/')) {
                 showError('请选择图片文件');
                 return;
@@ -242,36 +252,35 @@
                 return;
             }
 
-            const reader = new FileReader();
-            reader.onload = function(e) {
-                const img = new Image();
-                img.onload = function() {
-                    try {
-                        // 这里应该使用二维码解析库，但为了演示，我们使用一个简单的模拟
-                        const result = simulateQRDecode(img);
-                        showResult(result);
-                    } catch (error) {
-                        showError('解析失败：' + error.message);
-                    }
-                };
-                img.src = e.target.result;
-            };
-            reader.readAsDataURL(file);
-        }
+            if (typeof jsQR !== 'function') {
+                showError('二维码解析组件未加载，请刷新重试');
+                return;
+            }
 
-        function simulateQRDecode(img) {
-            // 这是一个模拟的二维码解析函数
-            // 在实际应用中，你需要使用真正的二维码解析库
-            const mockResults = [
-                'https://www.example.com',
-                'Hello, World!',
-                'WIFI:T:WPA;S:MyNetwork;P:password123;H:false;;',
-                'mailto:test@example.com',
-                'tel:+1234567890'
-            ];
-            
-            // 随机返回一个模拟结果
-            return mockResults[Math.floor(Math.random() * mockResults.length)];
+            const url = URL.createObjectURL(file);
+            try {
+                const image = new Image();
+                image.src = url;
+                await image.decode();
+                if (currentRequest !== request) return;
+
+                const canvas = document.createElement('canvas');
+                const scale = Math.min(1, 2048 / Math.max(image.naturalWidth, image.naturalHeight));
+                canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
+                canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+                const context = canvas.getContext('2d');
+                context.fillStyle = '#fff';
+                context.fillRect(0, 0, canvas.width, canvas.height);
+                context.drawImage(image, 0, 0, canvas.width, canvas.height);
+                const pixels = context.getImageData(0, 0, canvas.width, canvas.height);
+                const result = jsQR(pixels.data, pixels.width, pixels.height);
+                if (result) showResult(result.data);
+                else showError('图片中未找到二维码');
+            } catch {
+                if (currentRequest === request) showError('无法读取图片，请检查文件格式或重新选择');
+            } finally {
+                URL.revokeObjectURL(url);
+            }
         }
 
         function showResult(result) {
@@ -296,8 +305,7 @@
 
         function isURL(string) {
             try {
-                new URL(string);
-                return true;
+                return ['http:', 'https:', 'mailto:', 'tel:'].includes(new URL(string).protocol);
             } catch (_) {
                 return false;
             }
@@ -327,11 +335,12 @@
 
         function openLink() {
             if (isURL(currentResult)) {
-                window.open(currentResult, '_blank');
+                window.open(currentResult, '_blank', 'noopener,noreferrer');
             }
         }
 
         function clearResult() {
+            request++;
             resultSection.style.display = 'none';
             errorMessage.style.display = 'none';
             fileInput.value = '';
@@ -342,8 +351,6 @@
         document.addEventListener('keydown', function(e) {
             if (e.key === 'Escape') {
                 clearResult();
-            } else if (e.key === 'Enter' && currentResult && isURL(currentResult)) {
-                openLink();
             }
         });
     </script>

@@ -2082,6 +2082,16 @@
                 height: 80px;
             }
         }
+        .chat-home {
+            display: inline-flex;
+            align-items: center;
+            min-height: 40px;
+            color: #b8ded2;
+            font-size: .875rem;
+            text-decoration: none;
+        }
+        .chat-home:hover { text-decoration: underline; }
+        .chat-home:focus-visible { outline: 2px solid #b8ded2; outline-offset: 3px; }
     </style>
 </head>
 <body>
@@ -2103,6 +2113,7 @@
             </div>
             
             <div class="sidebar-content">
+                <a href="../../index.html" class="chat-home">← 工具箱</a>
                 <div class="chat-history-section">
                     <div class="section-title">💬 对话历史</div>
                     <div class="chat-history-list" id="chatHistoryList">
@@ -3408,38 +3419,28 @@
                 requestBody.stream = false;
             }
             
-            const response = await fetch(API_ENDPOINTS.CHAT, {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${apiKey}`
-                },
-                body: JSON.stringify(requestBody)
-            });
+            currentStreamController = new AbortController();
+            try {
+                const response = await fetch(API_ENDPOINTS.CHAT, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${apiKey}`
+                    },
+                    body: JSON.stringify(requestBody),
+                    signal: currentStreamController.signal
+                });
+                const data = await response.json().catch(() => null);
+                if (!response.ok) {
+                    throw new Error(data?.error?.message || `API请求失败: ${response.status}`);
+                }
 
-            if (!response.ok) {
-                // 移除加载消息
+                const content = data?.choices?.[0]?.message?.content;
+                if (typeof content !== 'string') throw new Error('API响应格式异常');
+                addMessage('assistant', content);
+            } finally {
                 loadingMsg.remove();
-                const errorData = await response.json();
-                throw new Error(errorData.error?.message || `API请求失败: ${response.status}`);
             }
-
-            const data = await response.json();
-            console.log('API响应数据:', data);
-            
-            // 安全地提取响应内容
-            if (!data.choices || !data.choices[0] || !data.choices[0].message) {
-                loadingMsg.remove();
-                throw new Error('API响应格式异常');
-            }
-            
-            const assistantMessage = data.choices[0].message.content;
-
-            // 移除加载消息
-            loadingMsg.remove();
-
-            // 显示助手回复（会自动解析思考过程）
-            addMessage('assistant', assistantMessage);
         }
 
         // 流式消息发送

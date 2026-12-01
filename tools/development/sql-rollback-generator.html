@@ -299,7 +299,8 @@
 <body>
     <div class="container">
         <header class="page-header">
-            <h1>🔄 SQL回滚生成工具</h1>
+            <a href="../../index.html" class="toolbox-home">← 工具箱</a>
+            <h1>SQL 回滚生成器</h1>
             <p>输入SQL语句，自动生成对应的回滚SQL，支持多种数据源和AI模型</p>
         </header>
 
@@ -390,7 +391,7 @@ DELETE FROM users WHERE id = 1;"></textarea>
 
         <!-- 操作按钮 -->
         <div class="action-buttons">
-            <button class="btn btn-primary" onclick="generateRollback()">
+            <button class="btn btn-primary" id="generateRollbackButton" onclick="generateRollback()">
                 <span id="generateIcon">🚀</span>
                 <span id="generateText">生成回滚SQL</span>
             </button>
@@ -556,8 +557,9 @@ DELETE FROM users WHERE id = 1;"></textarea>
                     modelSelect.appendChild(optionElement);
                 });
                 
-                if (modelSelect.options.length > 0) {
-                    modelSelect.value = modelSelect.options[0].value;
+                modelSelect.value = this.config.llmModel;
+                if (modelSelect.selectedIndex === -1 && modelSelect.options.length > 0) {
+                    modelSelect.selectedIndex = 0;
                     this.config.llmModel = modelSelect.value;
                     this.saveConfig();
                 }
@@ -571,7 +573,7 @@ DELETE FROM users WHERE id = 1;"></textarea>
             }
             
             parse(sql) {
-                const trimmedSql = sql.trim();
+                const trimmedSql = sql.trim().replace(/;$/, '').trimEnd();
                 const upperSql = trimmedSql.toUpperCase();
                 
                 if (upperSql.startsWith('INSERT')) {
@@ -590,21 +592,23 @@ DELETE FROM users WHERE id = 1;"></textarea>
             }
             
             parseInsert(sql) {
-                // 解析INSERT语句
-                const match = sql.match(/INSERT\s+INTO\s+(\w+)\s*\(([^)]+)\)\s*VALUES\s*\((.+)\)/i);
+                const match = sql.match(/^INSERT\s+INTO\s+(\w+)\s*\(([^)]+)\)\s*VALUES\s*(\([\s\S]+\))$/i);
                 if (!match) {
                     throw new Error('无法解析INSERT语句');
                 }
                 
                 const table = match[1];
                 const columns = match[2].split(',').map(col => col.trim());
-                const values = this.parseValues(match[3]);
+                if (columns.some(column => !/^\w+$/.test(column))) {
+                    throw new Error('本地生成仅支持未加引号的列名');
+                }
+                const rows = this.parseValues(match[3], columns.length);
                 
                 return {
                     type: 'INSERT',
                     table,
                     columns,
-                    values
+                    rows
                 };
             }
             
@@ -668,15 +672,20 @@ DELETE FROM users WHERE id = 1;"></textarea>
                 };
             }
             
-            parseValues(valuesStr) {
-                // 简单的值解析，支持基本的数据类型
-                return valuesStr.split(',').map(value => {
-                    value = value.trim();
-                    if (value.startsWith("'") && value.endsWith("'")) {
-                        return value.slice(1, -1); // 移除引号
-                    }
-                    return value;
-                });
+            parseValues(input, columnCount) {
+                // 接受可直接用于回滚条件的字面量。表达式与默认值需要原始数据。
+                const literal = /'(?:[^'\\]|'')*'|[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?|NULL|TRUE|FALSE/gi;
+                const value = `(?:${literal.source})`;
+                const row = new RegExp(`\\(\\s*(${value}(?:\\s*,\\s*${value})*)\\s*\\)\\s*(?:,\\s*|$)`, 'iy');
+                const rows = [];
+                while (row.lastIndex < input.length) {
+                    const match = row.exec(input);
+                    if (!match) throw new Error('VALUES 仅支持字符串、数字、布尔值和 NULL');
+                    const values = match[1].match(literal);
+                    if (values.length !== columnCount) throw new Error('VALUES 中的值数量必须与列数一致');
+                    rows.push(values);
+                }
+                return rows;
             }
             
             parseSetClause(setClause) {
@@ -733,19 +742,12 @@ DELETE FROM users WHERE id = 1;"></textarea>
             }
             
             generateDeleteRollback(parsed) {
-                const { table, columns, values } = parsed;
-                const whereConditions = [];
-                
-                columns.forEach((col, index) => {
-                    const value = values[index];
-                    if (typeof value === 'string') {
-                        whereConditions.push(`${col} = '${value}'`);
-                    } else {
-                        whereConditions.push(`${col} = ${value}`);
-                    }
-                });
-                
-                return `DELETE FROM ${table} WHERE ${whereConditions.join(' AND ')};`;
+                const conditions = parsed.rows.map(row => parsed.columns.map((column, index) => {
+                    const value = row[index];
+                    return value.toUpperCase() === 'NULL' ? `${column} IS NULL` : `${column} = ${value}`;
+                }).join(' AND '));
+                const where = conditions.length === 1 ? conditions[0] : conditions.map(row => `(${row})`).join(' OR ');
+                return `DELETE FROM ${parsed.table} WHERE ${where};`;
             }
             
             generateUpdateRollback(parsed) {
@@ -948,7 +950,7 @@ ${sql}
                 return;
             }
             
-            const generateBtn = document.querySelector('.btn-primary');
+            const generateBtn = document.getElementById('generateRollbackButton');
             const generateIcon = document.getElementById('generateIcon');
             const generateText = document.getElementById('generateText');
             

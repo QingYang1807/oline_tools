@@ -1241,12 +1241,23 @@
         .chat-messages::-webkit-scrollbar-thumb:hover {
             background: #555;
         }
+        .chat-home {
+            display: inline-flex;
+            align-items: center;
+            min-height: 40px;
+            color: #b8ded2;
+            font-size: .875rem;
+            text-decoration: none;
+        }
+        .chat-home:hover { text-decoration: underline; }
+        .chat-home:focus-visible { outline: 2px solid #b8ded2; outline-offset: 3px; }
     </style>
 </head>
 <body>
     <div class="container">
         <div class="header">
             <div>
+                <a href="../../index.html" class="chat-home">← 工具箱</a>
                 <h1>💬 智谱AI对话工具</h1>
                 <span class="model-badge" id="currentModelBadge">未选择模型</span>
             </div>

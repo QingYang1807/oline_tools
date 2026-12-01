@@ -395,8 +395,6 @@
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/prettier@3/standalone.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/prettier@3/parser-babel.js"></script>
   <script>
     const input = document.getElementById('input');
     const graphContainer = document.getElementById('graph');
@@ -560,26 +558,30 @@
         return;
       }
       
-      historyList.innerHTML = history.map(item => `
-        <div class="history-item" data-id="${item.id}">
+      historyList.replaceChildren(...history.map(item => {
+        const entry = document.createElement('div');
+        entry.className = 'history-item';
+        entry.dataset.id = item.id;
+        entry.innerHTML = `
           <div class="history-item-header">
-            <h3 class="history-item-title">${item.title}</h3>
-            <span class="history-item-time">${formatTime(item.timestamp)}</span>
+            <h3 class="history-item-title"></h3>
+            <span class="history-item-time"></span>
           </div>
-          <div class="history-item-preview">${item.preview}</div>
+          <div class="history-item-preview"></div>
           <div class="history-item-actions">
-            <button class="history-btn primary" onclick="loadHistoryItem('${item.id}')">
-              🔄 加载
-            </button>
-            <button class="history-btn" onclick="editHistoryItem('${item.id}')">
-              ✏️ 编辑
-            </button>
-            <button class="history-btn danger" onclick="deleteHistoryItem('${item.id}')">
-              🗑️ 删除
-            </button>
-          </div>
-        </div>
-      `).join('');
+            <button class="history-btn primary">🔄 加载</button>
+            <button class="history-btn">✏️ 编辑</button>
+            <button class="history-btn danger">🗑️ 删除</button>
+          </div>`;
+        entry.querySelector('.history-item-title').textContent = item.title;
+        entry.querySelector('.history-item-time').textContent = formatTime(item.timestamp);
+        entry.querySelector('.history-item-preview').textContent = item.preview;
+        const buttons = entry.querySelectorAll('button');
+        buttons[0].addEventListener('click', () => loadHistoryItem(item.id));
+        buttons[1].addEventListener('click', () => editHistoryItem(item.id));
+        buttons[2].addEventListener('click', () => deleteHistoryItem(item.id));
+        return entry;
+      }));
     }
 
     function loadHistoryItem(id) {
@@ -589,6 +591,7 @@
         input.value = item.code;
         themeSelect.value = item.theme || 'default';
         hideHistoryModal();
+        saveToHash();
         render();
       }
     }
@@ -600,6 +603,7 @@
         input.value = item.code;
         themeSelect.value = item.theme || 'default';
         hideHistoryModal();
+        saveToHash();
         render();
         // 聚焦到输入框
         input.focus();
@@ -626,10 +630,14 @@
       const theme = themeSelect.value || 'default';
       initMermaid(theme);
       const code = input.value.trim();
-      if (!code) { graphContainer.innerHTML = '<em>请粘贴 Mermaid 代码</em>'; return; }
+      if (!code) {
+        graphContainer.innerHTML = '<em>请粘贴 Mermaid 代码</em>';
+        graphContainer.dataset.svg = '';
+        return;
+      }
       const id = 'm' + Math.random().toString(36).slice(2);
       try {
-        const { svg } = await mermaid.render(id, code);
+        const { svg } = await mermaid.render(id, code, graphContainer);
         graphContainer.innerHTML = svg;
         // 保留原始 SVG 以便导出
         graphContainer.dataset.svg = svg;
@@ -637,7 +645,10 @@
         // 渲染成功后保存到历史记录
         addToHistory(code, theme);
       } catch (err) {
-        graphContainer.innerHTML = '<pre class="error">' + (err?.message || err) + '</pre>';
+        const error = document.createElement('pre');
+        error.className = 'error';
+        error.textContent = err?.message || err;
+        graphContainer.replaceChildren(error);
         graphContainer.dataset.svg = '';
       }
     }
@@ -647,6 +658,7 @@
       const lines = input.value.split('\n');
       const cleaned = lines.map(l => l.replace(/\s+$/,'')).join('\n').trim() + '\n';
       input.value = cleaned;
+      saveToHash();
     }
 
     // 清空编辑器
@@ -678,7 +690,6 @@
     function svgToCanvas(svgText, scale = 2) {
       return new Promise((resolve, reject) => {
         const img = new Image();
-        img.crossOrigin = 'anonymous';
         
         // 确保 SVG 有正确的尺寸信息
         const parser = new DOMParser();
@@ -703,8 +714,6 @@
         svgElement.setAttribute('height', height);
         
         const updatedSvgText = new XMLSerializer().serializeToString(svgElement);
-        const svgBlob = new Blob([updatedSvgText], { type: 'image/svg+xml;charset=utf-8' });
-        const url = URL.createObjectURL(svgBlob);
         
         img.onload = () => {
           const canvas = document.createElement('canvas');
@@ -718,16 +727,12 @@
           
           // 绘制图像
           ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-          URL.revokeObjectURL(url);
           resolve(canvas);
         };
-        
-        img.onerror = (error) => {
-          URL.revokeObjectURL(url);
-          reject(new Error('无法加载 SVG 图像'));
-        };
-        
-        img.src = url;
+
+        img.onerror = () => reject(new Error('无法加载 SVG 图像'));
+        // Blob URLs taint the canvas in Chrome when SVG labels use foreignObject.
+        img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(updatedSvgText)}`;
       });
     }
 
@@ -831,7 +836,7 @@
     document.getElementById('dl-svg').addEventListener('click', downloadSVG);
     document.getElementById('dl-png').addEventListener('click', downloadPNG);
     document.getElementById('dl-pdf').addEventListener('click', downloadPDF);
-    themeSelect.addEventListener('change', render);
+    themeSelect.addEventListener('change', () => { render(); saveToHash(); });
     input.addEventListener('input', () => { render(); saveToHash(); });
 
     // 历史记录模态框事件绑定
@@ -860,12 +865,11 @@
     }
     function loadFromHash() {
       if (!location.hash) return;
-      const raw = location.hash.slice(1);
-      const params = new URLSearchParams(raw.replace(/&/g,'&'));
+      const params = new URLSearchParams(location.hash.slice(1));
       const t = params.get('t');
       const c = params.get('c');
-      if (t) themeSelect.value = t;
-      if (c) input.value = decodeURIComponent(c);
+      if (t && Array.from(themeSelect.options).some(option => option.value === t)) themeSelect.value = t;
+      if (c !== null) input.value = c;
     }
 
     loadFromHash();

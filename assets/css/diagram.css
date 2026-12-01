@@ -1,0 +1,96 @@
+.diagram-tool {
+  padding: clamp(12px, 2vw, 28px);
+  background: var(--page);
+  color: var(--ink);
+  font-family: var(--font-ui);
+}
+
+.diagram-tool > .container {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  box-shadow: none;
+}
+
+.diagram-tool .header {
+  padding: 14px clamp(16px, 3vw, 34px) 20px;
+  text-align: left;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.diagram-tool .header h1 {
+  margin: 3px 0 7px;
+  font-size: clamp(1.5rem, 3.2vw, 2.25rem);
+  font-weight: 720;
+  line-height: 1.2;
+}
+
+.diagram-tool .header p {
+  color: var(--quiet);
+  font-size: .95rem;
+  opacity: 1;
+}
+
+.diagram-tool .editor-panel,
+.diagram-tool .preview-panel {
+  min-width: 0;
+  padding: clamp(14px, 2.5vw, 28px);
+  background: var(--surface);
+  border-color: var(--line);
+}
+.diagram-tool label { color: var(--ink); }
+.diagram-tool textarea {
+  border: 1px solid var(--control-line);
+  border-radius: var(--radius-control);
+  background: var(--inset);
+  color: var(--ink);
+}
+.diagram-tool textarea:focus {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+  box-shadow: none;
+}
+
+.diagram-tool .button-group { flex-wrap: wrap; gap: 8px; }
+.diagram-tool .btn {
+  min-height: 44px;
+  padding: 9px 13px;
+  border: 1px solid var(--control-line);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  color: var(--ink);
+  transition: background-color .15s ease;
+}
+.diagram-tool .btn:not(:disabled):hover {
+  background: var(--inset);
+  box-shadow: none;
+  transform: none;
+}
+.diagram-tool .btn.btn-primary {
+  border-color: var(--action);
+  background: var(--action);
+  color: var(--on-action);
+}
+.diagram-tool .btn.btn-primary:not(:disabled):hover { background: var(--action-hover); }
+.diagram-tool .btn.btn-danger { color: var(--danger); }
+.diagram-tool .btn:disabled { opacity: .5; cursor: not-allowed; }
+.diagram-tool .example-btn {
+  border-color: var(--control-line);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  color: var(--ink);
+}
+.diagram-tool .example-btn:hover { background: var(--selection); color: var(--ink); }
+
+.diagram-tool .preview-container {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  color-scheme: light;
+  color: #192923;
+}
+
+@media (max-width: 768px) {
+  .diagram-tool textarea { min-height: 11rem; }
+}

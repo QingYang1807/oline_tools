@@ -369,11 +369,14 @@
             }
         }
     </style>
+    <link rel="stylesheet" href="../../assets/css/tokens.css">
+    <link rel="stylesheet" href="../../assets/css/diagram.css">
 </head>
-<body>
+<body class="diagram-tool">
     <div class="container">
         <div class="header">
-            <h1>🎨 Mermaid 可视化渲染器 v2</h1>
+            <a href="../../index.html" class="toolbox-home">← 工具箱</a>
+            <h1>Mermaid 可视化渲染器 v2</h1>
             <p>增强版本：支持全屏放大查看、缩放控制、拖拽平移、复制图片等强大功能</p>
         </div>
 
@@ -584,20 +587,21 @@
             const code = document.getElementById('mermaidCode').value.trim();
             const container = document.getElementById('mermaidContainer');
             
+            document.getElementById('zoomBtn').disabled = true;
+            container.replaceChildren();
             if (!code) {
                 showStatus('请输入 Mermaid 代码', 'error');
                 return;
             }
 
             showLoading(true);
-            container.innerHTML = '';
 
             try {
                 // 生成唯一ID
                 const id = 'mermaid-' + Date.now();
                 
                 // 渲染 Mermaid 图表
-                const { svg } = await mermaid.render(id, code);
+                const { svg } = await mermaid.render(id, code, container);
                 container.innerHTML = svg;
                 
                 // 启用放大按钮
@@ -608,10 +612,11 @@
                 console.error('Mermaid 渲染错误:', error);
                 container.innerHTML = `<div style="color: #dc3545; padding: 20px; text-align: center;">
                     <h3>渲染错误</h3>
-                    <p>${error.message}</p>
                     <p>请检查您的 Mermaid 语法是否正确。</p>
+                    <details><summary>技术详情</summary><p></p></details>
                 </div>`;
-                showStatus('渲染失败：' + error.message, 'error');
+                container.querySelector('details p').textContent = error.message || String(error);
+                showStatus('渲染失败，请检查代码', 'error');
             } finally {
                 showLoading(false);
             }
@@ -620,7 +625,7 @@
         async function copyAsImage() {
             const container = document.getElementById('mermaidContainer');
             
-            if (!container.innerHTML || container.innerHTML.trim() === '') {
+            if (!container.firstElementChild?.matches('svg')) {
                 showStatus('请先渲染图表', 'error');
                 return;
             }
@@ -667,7 +672,7 @@
         async function downloadImage() {
             const container = document.getElementById('mermaidContainer');
             
-            if (!container.innerHTML || container.innerHTML.trim() === '') {
+            if (!container.firstElementChild?.matches('svg')) {
                 showStatus('请先渲染图表', 'error');
                 return;
             }
@@ -720,7 +725,7 @@
             const container = document.getElementById('mermaidContainer');
             const fullscreenContainer = document.getElementById('fullscreenContainer');
             
-            if (!container.innerHTML || container.innerHTML.trim() === '') {
+            if (!container.firstElementChild?.matches('svg')) {
                 showStatus('请先渲染图表', 'error');
                 return;
             }

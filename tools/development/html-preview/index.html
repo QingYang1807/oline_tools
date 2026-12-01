@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>HTML代码在线预览工具</title>
+    <link rel="stylesheet" href="../../../assets/css/tokens.css">
     <style>
         * {
             margin: 0;
@@ -12,8 +13,9 @@
         }
 
         body {
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            font-family: var(--font-ui);
+            background: var(--page);
+            color: var(--ink);
             min-height: 100vh;
             padding: 20px;
         }
@@ -21,22 +23,22 @@
         .container {
             max-width: 1400px;
             margin: 0 auto;
-            background: white;
-            border-radius: 15px;
-            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+            background: var(--surface);
+            border: 1px solid var(--line);
+            border-radius: 8px;
             overflow: hidden;
         }
 
         .header {
-            background: linear-gradient(135deg, #2c3e50, #3498db);
-            color: white;
-            padding: 25px 30px;
-            text-align: center;
+            background: var(--surface);
+            color: var(--ink);
+            padding: 14px clamp(16px, 3vw, 30px) 20px;
+            border-bottom: 1px solid var(--line);
         }
 
         .header h1 {
             font-size: 2.2rem;
-            font-weight: 300;
+            font-weight: 720;
             margin-bottom: 8px;
         }
 
@@ -59,7 +61,7 @@
         }
 
         .panel-header {
-            background: #f8f9fa;
+            background: var(--inset);
             padding: 15px 20px;
             border-bottom: 1px solid #e0e0e0;
             display: flex;
@@ -69,13 +71,14 @@
 
         .panel-title {
             font-weight: 600;
-            color: #2c3e50;
+            color: var(--ink);
             font-size: 1.1rem;
         }
 
         .toolbar {
             display: flex;
-            gap: 10px;
+            gap: 8px;
+            flex-wrap: wrap;
         }
 
         .btn {
@@ -89,31 +92,33 @@
         }
 
         .btn-primary {
-            background: #3498db;
+            background: var(--action);
             color: white;
         }
 
         .btn-primary:hover {
-            background: #2980b9;
+            background: var(--action-hover);
             transform: translateY(-1px);
         }
 
         .btn-secondary {
-            background: #95a5a6;
-            color: white;
+            background: var(--surface);
+            color: var(--ink);
+            border: 1px solid var(--control-line);
         }
 
         .btn-secondary:hover {
-            background: #7f8c8d;
+            background: var(--selection);
         }
 
         .btn-danger {
-            background: #e74c3c;
-            color: white;
+            background: var(--surface);
+            color: var(--danger);
+            border: 1px solid var(--control-line);
         }
 
         .btn-danger:hover {
-            background: #c0392b;
+            background: var(--danger-bg);
         }
 
         .code-editor {
@@ -131,11 +136,13 @@
             font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
             font-size: 14px;
             line-height: 1.6;
-            background: #fafafa;
-            color: #2c3e50;
+            background: var(--surface);
+            color: var(--ink);
             resize: none;
             tab-size: 2;
         }
+
+        #htmlCode:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
 
         .preview-panel {
             flex: 1;
@@ -158,8 +165,8 @@
         }
 
         .status-bar {
-            background: #34495e;
-            color: white;
+            background: var(--inset);
+            color: var(--ink);
             padding: 10px 20px;
             font-size: 0.9rem;
             display: flex;
@@ -169,12 +176,12 @@
 
         .examples {
             padding: 20px;
-            background: #f8f9fa;
+            background: var(--inset);
             border-top: 1px solid #e0e0e0;
         }
 
         .examples h3 {
-            color: #2c3e50;
+            color: var(--ink);
             margin-bottom: 15px;
             font-size: 1.1rem;
         }
@@ -230,7 +237,8 @@
 <body>
     <div class="container">
         <div class="header">
-            <h1>🚀 HTML代码在线预览工具</h1>
+            <a href="../../../index.html" class="toolbox-home">← 工具箱</a>
+            <h1>HTML 在线预览</h1>
             <p>粘贴您的HTML代码，立即查看预览效果</p>
         </div>
 
@@ -258,7 +266,7 @@
                     </div>
                 </div>
                 <div class="preview-container">
-                    <iframe id="previewFrame" src="about:blank"></iframe>
+                    <iframe id="previewFrame" title="HTML 预览" sandbox="allow-scripts allow-forms"></iframe>
                 </div>
             </div>
         </div>
@@ -296,26 +304,21 @@
 
         // 更新预览
         function updatePreview() {
-            const code = htmlCode.value.trim();
+            clearTimeout(updateTimeout);
+            const code = htmlCode.value;
             
-            if (!code) {
-                previewFrame.src = 'about:blank';
+            if (!code.trim()) {
+                previewFrame.onload = null;
+                previewFrame.srcdoc = '';
                 setStatus('就绪');
                 return;
             }
 
             setStatus('正在更新预览...');
-
-            // 创建blob URL
-            const blob = new Blob([code], { type: 'text/html' });
-            const url = URL.createObjectURL(blob);
-            
             previewFrame.onload = function() {
                 setStatus('预览已更新');
-                URL.revokeObjectURL(url);
             };
-            
-            previewFrame.src = url;
+            previewFrame.srcdoc = code;
         }
 
         // 格式化代码
@@ -353,6 +356,7 @@
                 }).join('\n');
 
                 htmlCode.value = formatted;
+                updateCharCount();
                 updatePreview();
                 setStatus('代码已格式化');
             } catch (error) {
@@ -364,7 +368,7 @@
         function clearCode() {
             if (confirm('确定要清空所有代码吗？')) {
                 htmlCode.value = '';
-                previewFrame.src = 'about:blank';
+                updatePreview();
                 updateCharCount();
                 setStatus('代码已清空');
             }
@@ -378,9 +382,17 @@
                 return;
             }
 
-            const newWindow = window.open('', '_blank');
-            newWindow.document.write(code);
-            newWindow.document.close();
+            const preview = document.createElement('iframe');
+            preview.title = 'HTML 预览';
+            preview.setAttribute('sandbox', 'allow-scripts allow-forms');
+            preview.style.cssText = 'width:100%; height:100%; display:block; border:0';
+            preview.srcdoc = code;
+            const url = URL.createObjectURL(new Blob([
+                '<!doctype html><html><head><meta charset="utf-8"><title>HTML 预览</title></head>',
+                '<body style="margin:0;height:100dvh">', preview.outerHTML, '</body></html>'
+            ], { type: 'text/html' }));
+            window.open(url, '_blank', 'noopener,noreferrer');
+            setTimeout(() => URL.revokeObjectURL(url), 60000);
         }
 
         // 下载HTML文件
@@ -435,9 +447,7 @@
         updateCharCount();
         
         // 加载默认示例
-        setTimeout(() => {
-            loadExample('basic');
-        }, 500);
+        if (typeof loadExample === 'function') loadExample('basic');
     </script>
 </body>
 </html>

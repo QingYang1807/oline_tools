@@ -541,11 +541,14 @@
             opacity: 0.5;
         }
     </style>
+    <link rel="stylesheet" href="../../assets/css/tokens.css">
+    <link rel="stylesheet" href="../../assets/css/diagram.css">
 </head>
-<body>
+<body class="diagram-tool">
     <div class="container">
         <header class="header">
-            <h1>🎨 Mermaid 可视化渲染器</h1>
+            <a href="../../index.html" class="toolbox-home">← 工具箱</a>
+            <h1>Mermaid 可视化渲染器</h1>
             <p>支持历史记录、手机端适配的增强版本</p>
             <button class="history-toggle" onclick="toggleHistory()">
                 📚 历史记录
@@ -770,19 +773,34 @@ graph TD
                     return;
                 }
 
-                historyList.innerHTML = history.map(item => `
-                    <div class="history-item" data-id="${item.id}" onclick="loadHistoryItem('${item.id}')">
+                historyList.replaceChildren(...history.map(item => {
+                    const entry = document.createElement('div');
+                    entry.className = 'history-item';
+                    entry.dataset.id = item.id;
+                    entry.innerHTML = `
                         <div class="history-item-header">
-                            <div class="history-item-title">${item.title}</div>
-                            <div class="history-item-date">${this.formatDate(item.timestamp)}</div>
+                            <div class="history-item-title"></div>
+                            <div class="history-item-date"></div>
                         </div>
-                        <div class="history-item-preview">${item.preview}</div>
+                        <div class="history-item-preview"></div>
                         <div class="history-item-actions">
-                            <button class="history-action-btn edit" onclick="event.stopPropagation(); editHistoryItem('${item.id}')">编辑</button>
-                            <button class="history-action-btn delete" onclick="event.stopPropagation(); deleteHistoryItem('${item.id}')">删除</button>
-                        </div>
-                    </div>
-                `).join('');
+                            <button class="history-action-btn edit">编辑</button>
+                            <button class="history-action-btn delete">删除</button>
+                        </div>`;
+                    entry.querySelector('.history-item-title').textContent = item.title;
+                    entry.querySelector('.history-item-date').textContent = this.formatDate(item.timestamp);
+                    entry.querySelector('.history-item-preview').textContent = item.preview;
+                    entry.addEventListener('click', () => loadHistoryItem(item.id));
+                    entry.querySelector('.edit').addEventListener('click', event => {
+                        event.stopPropagation();
+                        editHistoryItem(item.id);
+                    });
+                    entry.querySelector('.delete').addEventListener('click', event => {
+                        event.stopPropagation();
+                        deleteHistoryItem(item.id);
+                    });
+                    return entry;
+                }));
             }
 
             // 格式化日期
@@ -888,7 +906,7 @@ graph TD
                 const id = 'mermaid-' + Date.now();
                 
                 // 渲染 Mermaid 图表
-                const { svg } = await mermaid.render(id, code);
+                const { svg } = await mermaid.render(id, code, container);
                 container.innerHTML = svg;
                 
                 showStatus('图表渲染成功！', 'success');
@@ -897,11 +915,12 @@ graph TD
                 container.innerHTML = `
                     <div style="color: #dc3545; padding: 20px; text-align: center;">
                         <h3>渲染错误</h3>
-                        <p>${error.message}</p>
                         <p>请检查您的 Mermaid 语法是否正确。</p>
+                        <details><summary>技术详情</summary><p></p></details>
                     </div>
                 `;
-                showStatus('渲染失败：' + error.message, 'error');
+                container.querySelector('details p').textContent = error.message || String(error);
+                showStatus('渲染失败，请检查代码', 'error');
             } finally {
                 showLoading(false);
             }
@@ -1005,7 +1024,7 @@ graph TD
         async function copyAsImage() {
             const container = document.getElementById('mermaidContainer');
             
-            if (!container.innerHTML || container.innerHTML.includes('empty-state')) {
+            if (!container.firstElementChild?.matches('svg')) {
                 showStatus('请先渲染图表', 'error');
                 return;
             }
@@ -1052,7 +1071,7 @@ graph TD
         async function downloadPNG() {
             const container = document.getElementById('mermaidContainer');
             
-            if (!container.innerHTML || container.innerHTML.includes('empty-state')) {
+            if (!container.firstElementChild?.matches('svg')) {
                 showStatus('请先渲染图表', 'error');
                 return;
             }
@@ -1125,7 +1144,7 @@ graph TD
         function openFullscreen() {
             const container = document.getElementById('mermaidContainer');
             
-            if (!container.innerHTML || container.innerHTML.includes('empty-state')) {
+            if (!container.firstElementChild?.matches('svg')) {
                 showStatus('请先渲染图表', 'error');
                 return;
             }

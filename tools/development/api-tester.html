@@ -41,7 +41,7 @@
     
     .url-input {
       flex: 1;
-      min-width: 300px;
+      min-width: min(260px, 100%);
       padding: 8px 12px;
       border: 1px solid var(--border);
       border-radius: 6px;
@@ -227,6 +227,8 @@
     }
     
     .history-item {
+      width: 100%;
+      text-align: start;
       display: flex;
       align-items: center;
       gap: 12px;
@@ -281,45 +283,28 @@
       font-size: 12px;
       margin-left: auto;
     }
+    .api-disclosure { padding-block: 12px; }
+    .api-disclosure summary { cursor: pointer; font-weight: 650; padding-block: 6px; }
+    .api-disclosure ul { padding-left: 20px; color: var(--muted); }
   </style>
 </head>
 <body>
   <header class="site-header">
     <div class="container">
-      <h1 class="site-title">🔌 接口请求工具</h1>
+      <a href="../../index.html" class="toolbox-home">← 工具箱</a>
+      <h1 class="site-title">API 接口测试器</h1>
       <p class="site-subtitle">简易的 API 测试工具，支持 GET/POST 等多种请求方法</p>
     </div>
   </header>
 
   <main class="container">
     <div class="api-tester">
-      <!-- 请求历史 -->
-      <div class="request-section">
-        <h3>请求历史</h3>
-        <div id="requestHistory"></div>
-        <button class="clear-history-btn" onclick="clearHistory()">清空历史</button>
-      </div>
-
-      <!-- 功能说明 -->
-      <div class="request-section">
-        <h3>🚀 新功能说明</h3>
-        <div style="background: var(--panel-bg); padding: 16px; border-radius: 8px; border-left: 4px solid var(--accent);">
-          <p style="margin: 0 0 12px 0; color: var(--fg);"><strong>✅ 已解决307重定向跨域问题！</strong></p>
-          <ul style="margin: 0; padding-left: 20px; color: var(--muted);">
-            <li><strong>代理服务器模式：</strong>自动使用多个代理服务器，解决跨域限制</li>
-            <li><strong>重定向处理：</strong>支持自动跟随重定向，或手动处理重定向链</li>
-            <li><strong>智能切换：</strong>代理服务器失败时自动切换到备用服务器</li>
-            <li><strong>完整支持：</strong>支持所有HTTP方法和请求类型</li>
-          </ul>
-        </div>
-      </div>
-
       <!-- 请求配置 -->
       <div class="request-section">
         <h3>请求配置</h3>
         
         <div class="request-header">
-          <select id="methodSelect" class="method-select">
+          <select id="methodSelect" class="method-select" aria-label="请求方法">
             <option value="GET">GET</option>
             <option value="POST">POST</option>
             <option value="PUT">PUT</option>
@@ -327,7 +312,7 @@
             <option value="PATCH">PATCH</option>
           </select>
           
-          <input type="url" id="urlInput" class="url-input" placeholder="请输入请求 URL" value="https://httpbin.org/get">
+          <input type="url" id="urlInput" class="url-input" aria-label="请求 URL" placeholder="请输入请求 URL" value="https://httpbin.org/get">
           
           <!-- 测试URL快捷按钮 -->
           <div style="display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap;">
@@ -348,7 +333,7 @@
           <label class="form-label">请求选项</label>
           <div style="display: flex; gap: 16px; flex-wrap: wrap; align-items: center;">
             <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
-              <input type="checkbox" id="useProxy" checked>
+              <input type="checkbox" id="useProxy">
               <span>使用代理服务器（解决跨域问题）</span>
             </label>
             <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
@@ -376,12 +361,12 @@
         </div>
 
         <!-- 请求体 -->
-        <div class="form-group">
+        <div class="form-group" id="requestBodyGroup">
           <label class="form-label">请求体</label>
           <div class="tabs">
-            <button class="tab active" onclick="switchTab('json')">JSON</button>
-            <button class="tab" onclick="switchTab('form')">Form Data</button>
-            <button class="tab" onclick="switchTab('raw')">Raw</button>
+            <button class="tab active" data-body-tab="json" onclick="switchTab(this)">JSON</button>
+            <button class="tab" data-body-tab="form" onclick="switchTab(this)">Form Data</button>
+            <button class="tab" data-body-tab="raw" onclick="switchTab(this)">Raw</button>
           </div>
           
           <div id="jsonTab" class="tab-content active">
@@ -421,6 +406,7 @@
           
           <div class="form-group">
             <label class="form-label">响应头</label>
+            <p id="responseRedirect" hidden></p>
             <pre id="responseHeaders" class="response-content"></pre>
           </div>
           
@@ -434,6 +420,19 @@
           点击"发送请求"开始测试接口
         </div>
       </div>
+      <details class="request-section api-disclosure">
+        <summary>请求历史</summary>
+        <div id="requestHistory"></div>
+        <button class="clear-history-btn" onclick="clearHistory()">清空历史</button>
+      </details>
+      <details class="request-section api-disclosure">
+        <summary>跨域、代理与重定向说明</summary>
+        <ul>
+          <li>浏览器直连时，目标接口需要允许当前站点跨域访问。</li>
+          <li>允许跟随重定向时会显示最终地址。关闭后，浏览器会隐藏重定向目标。</li>
+          <li>启用第三方代理后，请求地址、请求头和请求体会发送给代理。</li>
+        </ul>
+      </details>
     </div>
   </main>
 
@@ -452,42 +451,23 @@
       document.getElementById('year').textContent = new Date().getFullYear();
       renderHistory();
       
-      // 监听方法变化，自动显示/隐藏请求体
-      document.getElementById('methodSelect').addEventListener('change', function() {
-        const method = this.value;
-        const bodySection = document.querySelector('.form-group:last-child');
-        if (method === 'GET') {
-          bodySection.style.display = 'none';
-        } else {
-          bodySection.style.display = 'block';
-        }
-      });
-      
-      // 初始隐藏 GET 方法的请求体
-      if (document.getElementById('methodSelect').value === 'GET') {
-        document.querySelector('.form-group:last-child').style.display = 'none';
-      }
+      const methodSelect = document.getElementById('methodSelect');
+      const updateRequestBodyVisibility = () => {
+        document.getElementById('requestBodyGroup').hidden = methodSelect.value === 'GET';
+      };
+      methodSelect.addEventListener('change', updateRequestBodyVisibility);
+      updateRequestBodyVisibility();
     });
-    
-    // 切换标签页
-    function switchTab(tabName) {
-      // 隐藏所有标签页内容
-      document.querySelectorAll('.tab-content').forEach(tab => {
-        tab.classList.remove('active');
-      });
-      
-      // 移除所有标签页的激活状态
+
+    function switchTab(selectedTab) {
       document.querySelectorAll('.tab').forEach(tab => {
-        tab.classList.remove('active');
+        tab.classList.toggle('active', tab === selectedTab);
       });
-      
-      // 显示选中的标签页内容
-      document.getElementById(tabName + 'Tab').classList.add('active');
-      
-      // 激活对应的标签
-      event.target.classList.add('active');
+      document.querySelectorAll('.tab-content').forEach(panel => {
+        panel.classList.toggle('active', panel.id === selectedTab.dataset.bodyTab + 'Tab');
+      });
     }
-    
+
     // 添加请求头
     function addHeader() {
       const container = document.getElementById('headersContainer');
@@ -532,8 +512,6 @@
       'https://api.codetabs.com/v1/proxy?quest='
     ];
     
-    let currentProxyIndex = 0;
-    
     // 发送请求
     async function sendRequest() {
       const method = document.getElementById('methodSelect').value;
@@ -569,7 +547,7 @@
         // 构建请求体
         let body = null;
         if (method !== 'GET') {
-          const activeTab = document.querySelector('.tab.active').textContent.toLowerCase();
+          const activeTab = document.querySelector('.tab.active').dataset.bodyTab;
           
           if (activeTab === 'json') {
             const jsonBody = document.getElementById('jsonBody').value.trim();
@@ -594,7 +572,7 @@
             body = formData;
             // FormData 会自动设置 Content-Type
           } else if (activeTab === 'raw') {
-            const rawBody = document.getElementById('rawBody').value.trim();
+            const rawBody = document.getElementById('rawBody').value;
             if (rawBody) {
               body = rawBody;
             }
@@ -606,71 +584,29 @@
         const followRedirects = document.getElementById('followRedirects').checked;
         const includeCredentials = document.getElementById('includeCredentials').checked;
         
-        let response;
-        let redirectChain = [];
-        let finalUrl = url;
-        
-        if (useProxy) {
-          // 使用代理服务器
-          response = await sendRequestWithProxy(url, method, headers, body, followRedirects, includeCredentials);
-          finalUrl = response.finalUrl || url;
-          redirectChain = response.redirectChain || [];
-        } else {
-          // 直接请求
-          const fetchOptions = {
-            method: method,
-            headers: headers,
-            body: body,
-            redirect: followRedirects ? 'follow' : 'manual',
-            credentials: includeCredentials ? 'include' : 'same-origin'
-          };
-          
-          response = await fetch(url, fetchOptions);
-          
-          // 处理手动重定向
-          if (!followRedirects && (response.status === 301 || response.status === 302 || response.status === 307 || response.status === 308)) {
-            const location = response.headers.get('Location');
-            if (location) {
-              redirectChain.push({
-                from: url,
-                to: location,
-                status: response.status,
-                statusText: response.statusText
-              });
-              finalUrl = location;
-            }
-          }
-        }
-        
-        const endTime = Date.now();
-        const responseTime = endTime - startTime;
-        
-        // 获取响应头
-        const responseHeaders = {};
-        response.headers.forEach((value, key) => {
-          responseHeaders[key] = value;
-        });
-        
-        // 获取响应体
-        let responseBody;
-        const contentType = response.headers.get('content-type') || '';
-        if (contentType.includes('application/json')) {
+        const fetchOptions = {
+          method,
+          headers,
+          body,
+          redirect: followRedirects ? 'follow' : 'manual',
+          credentials: includeCredentials ? 'include' : 'same-origin'
+        };
+        const response = useProxy
+          ? await sendRequestWithProxy(url, fetchOptions)
+          : await fetch(url, fetchOptions);
+        const responseTime = Date.now() - startTime;
+        const responseHeaders = Object.fromEntries(response.headers);
+        let responseBody = await response.text();
+        if (response.headers.get('content-type')?.includes('json') && responseBody) {
           try {
-            responseBody = await response.json();
-            responseBody = JSON.stringify(responseBody, null, 2);
-          } catch (e) {
-            responseBody = await response.text();
+            responseBody = JSON.stringify(JSON.parse(responseBody), null, 2);
+          } catch (error) {
+            // 保留声明为 JSON 却无法解析的响应原文。
           }
-        } else {
-          responseBody = await response.text();
         }
-        
-        // 清理之前的重定向信息
-        clearRedirectInfo();
-        
-        // 显示响应结果
-        displayResponse(response.status, response.statusText, responseTime, responseHeaders, responseBody, redirectChain, finalUrl);
-        
+
+        displayResponse(response, responseTime, responseHeaders, responseBody);
+
         // 保存到历史记录
         saveToHistory(method, url, response.status);
         
@@ -685,118 +621,49 @@
       }
     }
     
-    // 使用代理服务器发送请求
-    async function sendRequestWithProxy(originalUrl, method, headers, body, followRedirects, includeCredentials) {
-      const proxyUrl = proxyServers[currentProxyIndex] + encodeURIComponent(originalUrl);
-      
-      try {
-        const proxyHeaders = {
-          ...headers,
-          'X-Requested-With': 'XMLHttpRequest'
-        };
-        
-        const fetchOptions = {
-          method: method,
-          headers: proxyHeaders,
-          body: body,
-          redirect: followRedirects ? 'follow' : 'manual',
-          credentials: includeCredentials ? 'include' : 'same-origin'
-        };
-        
-        const response = await fetch(proxyUrl, fetchOptions);
-        
-        // 如果代理失败，尝试下一个代理
-        if (!response.ok && response.status >= 500) {
-          currentProxyIndex = (currentProxyIndex + 1) % proxyServers.length;
-          console.log(`代理服务器失败，切换到: ${proxyServers[currentProxyIndex]}`);
-          return await sendRequestWithProxy(originalUrl, method, headers, body, followRedirects, includeCredentials);
+    // 每个代理最多尝试一次，避免代理全部不可用时不断重试。
+    async function sendRequestWithProxy(originalUrl, options) {
+      let failure;
+      for (const proxy of proxyServers) {
+        try {
+          const response = await fetch(proxy + encodeURIComponent(originalUrl), options);
+          if (response.status < 500) return response;
+          failure = `HTTP ${response.status}`;
+        } catch (error) {
+          failure = error.message;
         }
-        
-        return {
-          ...response,
-          finalUrl: originalUrl,
-          redirectChain: []
-        };
-        
-      } catch (error) {
-        // 尝试下一个代理服务器
-        currentProxyIndex = (currentProxyIndex + 1) % proxyServers.length;
-        if (currentProxyIndex === 0) {
-          throw new Error(`所有代理服务器都失败了: ${error.message}`);
-        }
-        console.log(`代理服务器错误，切换到: ${proxyServers[currentProxyIndex]}`);
-        return await sendRequestWithProxy(originalUrl, method, headers, body, followRedirects, includeCredentials);
       }
+      throw new Error(`所有代理服务器都失败了: ${failure}`);
     }
-    
-    // 清理重定向信息显示
-    function clearRedirectInfo() {
-      const responseHeader = document.querySelector('.response-header');
-      const existingRedirectInfo = responseHeader.querySelector('.redirect-info');
-      if (existingRedirectInfo) {
-        existingRedirectInfo.remove();
-      }
-    }
-    
-    // 手动跟随重定向
-    async function followRedirect(redirectUrl) {
-      document.getElementById('urlInput').value = redirectUrl;
-      await sendRequest();
-    }
-    
+
     // 设置测试URL
     function setTestUrl(url) {
       document.getElementById('urlInput').value = url;
     }
     
     // 显示响应结果
-    function displayResponse(status, statusText, responseTime, headers, body, redirectChain = [], finalUrl = '') {
+    function displayResponse(response, responseTime, headers, body) {
       document.getElementById('noResponse').style.display = 'none';
       document.getElementById('responseContent').style.display = 'block';
-      
-      // 状态码
+
+      const blockedRedirect = response.type === 'opaqueredirect';
       const statusBadge = document.getElementById('statusBadge');
-      statusBadge.textContent = `${status} ${statusText}`;
-      statusBadge.className = 'status-badge ' + (status >= 200 && status < 300 ? 'status-success' : 'status-error');
-      
-      // 响应时间
+      statusBadge.textContent = blockedRedirect ? '重定向' : `${response.status} ${response.statusText}`;
+      statusBadge.className = 'status-badge ' + (blockedRedirect ? 'status-info' : response.ok ? 'status-success' : 'status-error');
+
+      const redirect = document.getElementById('responseRedirect');
+      redirect.hidden = !blockedRedirect && !response.redirected;
+      redirect.textContent = blockedRedirect
+        ? '浏览器已阻止跟随重定向，目标地址不可见。'
+        : `重定向后的地址：${response.url}`;
       document.getElementById('responseTime').textContent = `响应时间: ${responseTime}ms`;
-      
-      // 如果有重定向链，显示重定向信息
-      if (redirectChain.length > 0) {
-        const redirectInfo = document.createElement('div');
-        redirectInfo.className = 'redirect-info';
-        redirectInfo.style.marginBottom = '16px';
-        redirectInfo.style.padding = '12px';
-        redirectInfo.style.backgroundColor = 'var(--panel-bg)';
-        redirectInfo.style.border = '1px solid var(--border)';
-        redirectInfo.style.borderRadius = '6px';
-        redirectInfo.innerHTML = `
-          <div style="font-weight: 500; margin-bottom: 8px; color: var(--accent);">重定向链:</div>
-          ${redirectChain.map(redirect => `
-            <div style="margin-bottom: 8px; font-size: 13px; padding: 8px; background: var(--card); border-radius: 4px;">
-              <div style="color: var(--muted); margin-bottom: 4px;">${redirect.status} ${redirect.statusText}</div>
-              <div style="color: var(--fg); margin-bottom: 4px;">从: ${redirect.from}</div>
-              <div style="color: var(--accent); margin-bottom: 8px;">到: ${redirect.to}</div>
-              <button onclick="followRedirect('${redirect.to}')" style="padding: 4px 8px; background: var(--accent); color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 12px;">跟随重定向</button>
-            </div>
-          `).join('')}
-          ${finalUrl ? `<div style="margin-top: 8px; font-weight: 500; color: var(--accent);">最终URL: ${finalUrl}</div>` : ''}
-        `;
-        
-        const responseHeader = document.querySelector('.response-header');
-        responseHeader.appendChild(redirectInfo);
-      }
-      
-      // 响应头
       document.getElementById('responseHeaders').textContent = JSON.stringify(headers, null, 2);
-      
-      // 响应体
       document.getElementById('responseBody').textContent = body;
     }
-    
+
     // 显示错误
     function displayError(message) {
+      document.getElementById('responseRedirect').hidden = true;
       document.getElementById('noResponse').style.display = 'none';
       document.getElementById('responseContent').style.display = 'block';
       
@@ -844,24 +711,34 @@
         return;
       }
       
-      container.innerHTML = requestHistory.map(item => `
-        <div class="history-item" onclick="loadFromHistory('${item.method}', '${item.url}')">
-          <span class="history-method method-${item.method.toLowerCase()}">${item.method}</span>
-          <span class="history-url">${item.url}</span>
-          <span class="history-time">${item.timestamp}</span>
-        </div>
-      `).join('');
+      container.replaceChildren(...requestHistory.map(item => {
+        const button = document.createElement('button');
+        button.className = 'history-item';
+        button.type = 'button';
+        button.addEventListener('click', () => loadFromHistory(item.method, item.url));
+
+        const method = document.createElement('span');
+        method.className = `history-method method-${item.method.toLowerCase()}`;
+        method.textContent = item.method;
+        const url = document.createElement('span');
+        url.className = 'history-url';
+        url.textContent = item.url;
+        const time = document.createElement('span');
+        time.className = 'history-time';
+        time.textContent = item.timestamp;
+        button.append(method, url, time);
+        return button;
+      }));
     }
-    
-    // 从历史记录加载
+
     function loadFromHistory(method, url) {
-      document.getElementById('methodSelect').value = method;
+      const methodSelect = document.getElementById('methodSelect');
+      methodSelect.value = method;
+      methodSelect.dispatchEvent(new Event('change'));
       document.getElementById('urlInput').value = url;
-      
-      // 滚动到请求配置区域
-      document.querySelector('.request-section:nth-child(2)').scrollIntoView({ behavior: 'smooth' });
+      methodSelect.closest('.request-section').scrollIntoView({ behavior: 'smooth' });
     }
-    
+
     // 清空历史记录
     function clearHistory() {
       if (confirm('确定要清空所有请求历史吗？')) {

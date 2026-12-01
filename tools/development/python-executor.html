@@ -34,40 +34,18 @@
         }
 
         .header {
-            background: var(--gradient);
-            color: white;
-            padding: 20px 30px;
-            position: relative;
-            overflow: hidden;
-        }
-        
-        .header::before {
-            content: '';
-            position: absolute;
-            top: 0;
-            left: 0;
-            right: 0;
-            bottom: 0;
-            background: rgba(255, 255, 255, 0.1);
-            backdrop-filter: blur(10px);
-        }
-        
-        .header > * {
-            position: relative;
-            z-index: 1;
-        }
-            text-align: center;
+            background: var(--surface);
+            color: var(--ink);
+            padding: 14px clamp(16px, 3vw, 32px) 20px;
+            text-align: left;
+            border-bottom: 1px solid var(--line);
         }
 
         .header h1 {
-            font-size: 2.5em;
-            margin-bottom: 10px;
-            font-weight: 300;
-        }
-
-        .header p {
-            font-size: 1.1em;
-            opacity: 0.9;
+            font-size: clamp(1.5rem, 3.2vw, 2.25rem);
+            line-height: 1.2;
+            font-weight: 720;
+            margin: 3px 0 6px;
         }
 
         .main-content {
@@ -177,6 +155,8 @@
             font-family: 'Courier New', monospace;
             font-size: 14px;
             line-height: 1.5;
+            white-space: pre-wrap;
+            overflow-wrap: anywhere;
         }
 
         .loading {
@@ -307,7 +287,8 @@
 <body>
     <div class="container">
         <div class="header">
-            <h1>🐍 Python代码执行器</h1>
+            <a href="../../index.html" class="toolbox-home">← 工具箱</a>
+            <h1>Python 代码执行器</h1>
             <p>在浏览器中直接运行Python代码，支持matplotlib、numpy等科学计算库</p>
         </div>
 
@@ -369,7 +350,7 @@ plt.show()</textarea>
                 </div>
 
                 <div class="button-group">
-                    <button class="btn btn-primary" onclick="runCode()">
+                    <button class="btn btn-primary" id="runButton" onclick="runCode()">
                         ▶️ 运行代码
                     </button>
                     <button class="btn btn-secondary" onclick="clearOutput()">
@@ -386,7 +367,7 @@ plt.show()</textarea>
                 
                 <div class="loading" id="loading">
                     <div class="spinner"></div>
-                    <div>正在执行Python代码...</div>
+                    <div id="loading-text">正在加载Python环境...</div>
                 </div>
 
                 <div class="output-container" id="output"></div>
@@ -406,164 +387,132 @@ plt.show()</textarea>
 
     <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.2/codemirror.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.2/mode/python/python.min.js"></script>
-    <script src="https://pyodide-cdn2.iodide.io/v0.24.1/full/pyodide.js"></script>
-    
     <script>
-        let pyodide;
-        let editor;
-        let isInitialized = false;
+        const textarea = document.getElementById('code-editor');
+        const output = document.getElementById('output');
+        const runButton = document.getElementById('runButton');
+        const editor = globalThis.CodeMirror?.fromTextArea(textarea, {
+            mode: 'python',
+            theme: 'monokai',
+            lineNumbers: true,
+            indentUnit: 4,
+            indentWithTabs: false,
+            lineWrapping: true,
+            autofocus: true
+        });
+        const runtime = new Worker('python-runtime.js');
+        let ready = false;
+        let running = false;
 
-        // 初始化CodeMirror编辑器
-        function initEditor() {
-            editor = CodeMirror.fromTextArea(document.getElementById('code-editor'), {
-                mode: 'python',
-                theme: 'monokai',
-                lineNumbers: true,
-                indentUnit: 4,
-                indentWithTabs: false,
-                lineWrapping: true,
-                autofocus: true
-            });
-        }
+        updateStatus('loading', '正在加载Python环境...');
+        showLoading('正在加载Python环境...');
 
-        // 初始化Pyodide
-        async function initPyodide() {
-            updateStatus('loading', '正在加载Python环境...');
-            
-            try {
-                pyodide = await loadPyodide({
-                    indexURL: "https://pyodide-cdn2.iodide.io/v0.24.1/full/"
-                });
-                
-                // 安装必要的包
-                await pyodide.loadPackage(['matplotlib', 'numpy', 'pandas']);
-                
-                // 配置matplotlib在浏览器中显示
-                pyodide.runPython(`
-import matplotlib
-matplotlib.use('Agg')
-import matplotlib.pyplot as plt
-import io
-import base64
-
-def show_plot():
-    """将matplotlib图表转换为base64图片并显示"""
-    buf = io.BytesIO()
-    plt.savefig(buf, format='png', dpi=100, bbox_inches='tight')
-    buf.seek(0)
-    img_data = base64.b64encode(buf.read()).decode()
-    plt.close()
-    
-    # 创建图片元素并显示
-    img_html = f'<div class="plot-container"><img src="data:image/png;base64,{img_data}" alt="Plot"></div>'
-    return img_html
-                `);
-                
-                isInitialized = true;
-                updateStatus('ready', 'Python环境已就绪');
-                
-            } catch (error) {
-                console.error('Pyodide初始化失败:', error);
-                updateStatus('error', 'Python环境加载失败');
-                showError('Python环境初始化失败: ' + error.message);
-            }
-        }
-
-        // 运行Python代码
-        async function runCode() {
-            if (!isInitialized) {
-                showError('Python环境尚未初始化完成，请稍候再试');
-                return;
-            }
-
-            const code = editor.getValue();
-            if (!code.trim()) {
-                showError('请输入要执行的Python代码');
-                return;
-            }
-
-            updateStatus('loading', '正在执行代码...');
-            showLoading(true);
-            clearOutput();
-
-            try {
-                // 执行用户代码
-                const result = pyodide.runPython(code);
-                
-                // 检查是否有matplotlib图表需要显示
-                try {
-                    const plotHtml = pyodide.runPython('show_plot()');
-                    if (plotHtml && plotHtml.includes('data:image/png;base64,')) {
-                        document.getElementById('output').innerHTML += plotHtml;
-                    }
-                } catch (e) {
-                    // 没有图表或图表显示失败，继续
+        runtime.addEventListener('message', ({ data }) => {
+            switch (data.type) {
+                case 'ready':
+                    ready = true;
+                    showLoading();
+                    updateStatus('ready', 'Python环境已就绪');
+                    break;
+                case 'init-error':
+                    onRuntimeError(data.text);
+                    break;
+                case 'stdout':
+                    appendOutput(data.text, 'stdout');
+                    break;
+                case 'stderr':
+                    appendOutput(data.text, 'stderr');
+                    break;
+                case 'result':
+                    appendOutput('执行结果: ' + data.text, 'success');
+                    break;
+                case 'plot': {
+                    const container = document.createElement('div');
+                    container.className = 'plot-container';
+                    const image = document.createElement('img');
+                    image.src = 'data:image/png;base64,' + data.payload;
+                    image.alt = 'Python 图表';
+                    container.appendChild(image);
+                    output.appendChild(container);
+                    break;
                 }
-
-                // 显示执行结果
-                if (result !== undefined) {
-                    const outputDiv = document.getElementById('output');
-                    const resultDiv = document.createElement('div');
-                    resultDiv.className = 'success';
-                    resultDiv.textContent = '执行结果: ' + String(result);
-                    outputDiv.appendChild(resultDiv);
-                }
-
-                updateStatus('ready', '代码执行完成');
-                
-            } catch (error) {
-                console.error('代码执行错误:', error);
-                showError('代码执行错误: ' + error.message);
-                updateStatus('error', '代码执行失败');
-            } finally {
-                showLoading(false);
+                case 'complete':
+                    finishRun();
+                    updateStatus('ready', '代码执行完成');
+                    break;
+                case 'execution-error':
+                    finishRun();
+                    appendOutput('代码执行错误: ' + data.text, 'error');
+                    updateStatus('error', '代码执行失败');
+                    break;
             }
-        }
-
-        // 清空输出
-        function clearOutput() {
-            document.getElementById('output').innerHTML = '';
-        }
-
-        // 加载示例代码
-        function loadExample() {
-            const exampleCode = document.getElementById('example-code').textContent;
-            editor.setValue(exampleCode);
-        }
-
-        // 显示加载状态
-        function showLoading(show) {
-            document.getElementById('loading').style.display = show ? 'block' : 'none';
-        }
-
-        // 显示错误信息
-        function showError(message) {
-            const outputDiv = document.getElementById('output');
-            const errorDiv = document.createElement('div');
-            errorDiv.className = 'error';
-            errorDiv.textContent = message;
-            outputDiv.appendChild(errorDiv);
-        }
-
-        // 更新状态栏
-        function updateStatus(type, message) {
-            const statusDot = document.getElementById('status-dot');
-            const statusText = document.getElementById('status-text');
-            
-            statusDot.className = 'status-dot ' + type;
-            statusText.textContent = message;
-        }
-
-        // 页面加载完成后初始化
-        window.addEventListener('load', async () => {
-            initEditor();
-            await initPyodide();
         });
 
-        // 键盘快捷键
-        document.addEventListener('keydown', (e) => {
-            if (e.ctrlKey && e.key === 'Enter') {
-                e.preventDefault();
+        runtime.addEventListener('error', event => onRuntimeError(event.message));
+
+        function runCode() {
+            if (running) return;
+            if (!ready) {
+                appendOutput('Python环境尚未就绪，请稍候或刷新页面重试', 'error');
+                return;
+            }
+            const code = editor ? editor.getValue() : textarea.value;
+            if (!code.trim()) {
+                appendOutput('请输入要执行的Python代码', 'error');
+                return;
+            }
+
+            clearOutput();
+            running = true;
+            runButton.disabled = true;
+            updateStatus('loading', '正在执行代码...');
+            showLoading('正在执行Python代码...');
+            runtime.postMessage(code);
+        }
+
+        function finishRun() {
+            running = false;
+            runButton.disabled = false;
+            showLoading();
+        }
+
+        function onRuntimeError(message) {
+            ready = false;
+            finishRun();
+            updateStatus('error', 'Python环境加载失败');
+            appendOutput('Python环境初始化失败: ' + message, 'error');
+        }
+
+        function clearOutput() {
+            output.replaceChildren();
+        }
+
+        function loadExample() {
+            const example = document.getElementById('example-code').textContent;
+            if (editor) editor.setValue(example);
+            else textarea.value = example;
+        }
+
+        function showLoading(message) {
+            document.getElementById('loading').style.display = message ? 'block' : 'none';
+            if (message) document.getElementById('loading-text').textContent = message;
+        }
+
+        function appendOutput(text, type) {
+            const line = document.createElement('div');
+            line.className = type;
+            line.textContent = text;
+            output.appendChild(line);
+        }
+
+        function updateStatus(type, message) {
+            document.getElementById('status-dot').className = 'status-dot ' + type;
+            document.getElementById('status-text').textContent = message;
+        }
+
+        document.addEventListener('keydown', event => {
+            if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') {
+                event.preventDefault();
                 runCode();
             }
         });

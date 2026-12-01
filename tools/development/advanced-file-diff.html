@@ -12,7 +12,7 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/marked/9.1.2/marked.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/diff/5.1.0/diff.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/diff@5.1.0/dist/diff.min.js"></script>
   
   <style>
     :root {
@@ -572,7 +572,8 @@
     <div class="container">
       <div class="header-content">
         <div class="title-section">
-          <h1>🔍 智能文件对比工具</h1>
+          <a href="../../index.html" class="toolbox-home">← 工具箱</a>
+          <h1>智能文件对比</h1>
           <p>支持多种文件格式的智能对比分析工具</p>
         </div>
         <div class="header-actions">
@@ -586,16 +587,14 @@
 
   <main class="main-content">
     <div class="container">
-      <a href="../../index.html" class="back-link">
-        <span>←</span> 返回工具箱
-      </a>
+
 
       <div class="feature-highlight">
         <h3>✨ 强大功能特性</h3>
         <div class="feature-list">
-          <div class="feature-item">📄 支持PDF、Word、Excel</div>
+          <div class="feature-item">📄 支持 PDF、DOCX、Excel</div>
           <div class="feature-item">📝 Markdown、TXT、代码文件</div>
-          <div class="feature-item">🎯 智能语义对比</div>
+          <div class="feature-item">🎯 逐行、逐词、逐字、逐句对比</div>
           <div class="feature-item">📊 详细统计分析</div>
           <div class="feature-item">💾 多格式导出</div>
           <div class="feature-item">🎨 美观的差异展示</div>
@@ -606,8 +605,8 @@
         <div class="upload-panel" id="uploadPanel1">
           <div class="upload-icon" id="uploadIcon1">📁</div>
           <div class="upload-text" id="uploadText1">选择第一个文件</div>
-          <div class="upload-hint">支持拖拽上传 | PDF、Word、Excel、Markdown、TXT等</div>
-          <input type="file" id="file1" class="file-input" accept=".pdf,.doc,.docx,.xls,.xlsx,.txt,.md,.js,.py,.java,.cpp,.c,.html,.css,.xml,.json,.csv">
+          <div class="upload-hint">支持拖拽上传 | PDF、DOCX、Excel、Markdown、TXT 等</div>
+          <input type="file" id="file1" class="file-input" accept=".pdf,.docx,.xls,.xlsx,.txt,.md,.js,.py,.java,.cpp,.c,.html,.css,.xml,.json,.csv">
           <button class="upload-btn" onclick="document.getElementById('file1').click()">
             <span>📂</span> 选择文件
           </button>
@@ -623,8 +622,8 @@
         <div class="upload-panel" id="uploadPanel2">
           <div class="upload-icon" id="uploadIcon2">📁</div>
           <div class="upload-text" id="uploadText2">选择第二个文件</div>
-          <div class="upload-hint">支持拖拽上传 | PDF、Word、Excel、Markdown、TXT等</div>
-          <input type="file" id="file2" class="file-input" accept=".pdf,.doc,.docx,.xls,.xlsx,.txt,.md,.js,.py,.java,.cpp,.c,.html,.css,.xml,.json,.csv">
+          <div class="upload-hint">支持拖拽上传 | PDF、DOCX、Excel、Markdown、TXT 等</div>
+          <input type="file" id="file2" class="file-input" accept=".pdf,.docx,.xls,.xlsx,.txt,.md,.js,.py,.java,.cpp,.c,.html,.css,.xml,.json,.csv">
           <button class="upload-btn" onclick="document.getElementById('file2').click()">
             <span>📂</span> 选择文件
           </button>
@@ -647,7 +646,7 @@
               <option value="line">逐行对比</option>
               <option value="word">单词对比</option>
               <option value="char">字符对比</option>
-              <option value="semantic">语义对比</option>
+              <option value="semantic">逐句对比</option>
             </select>
           </div>
           
@@ -751,7 +750,7 @@
               <span>📋</span> JSON数据
             </button>
             <button class="btn btn-success" onclick="exportToPDF()">
-              <span>📑</span> PDF报告
+              <span>📑</span> 打印 / PDF
             </button>
           </div>
         </div>
@@ -764,12 +763,15 @@
     let file1Data = null;
     let file2Data = null;
     let diffResult = null;
+    const fileReads = [0, 0, 0];
+    let errorTimer;
     
     // 初始化
     document.addEventListener('DOMContentLoaded', function() {
       setupFileUpload();
       setupDragAndDrop();
       initializeTheme();
+      updateCompareButton();
     });
     
     // 文件上传设置
@@ -816,24 +818,31 @@
     // 处理文件选择
     async function handleFileSelect(file, fileIndex) {
       if (!file) return;
-      
+
+      resetFilePanel(fileIndex, false);
+      const read = fileReads[fileIndex];
+      if (fileIndex === 1) file1Data = null;
+      else file2Data = null;
+      diffResult = null;
+      document.getElementById('resultsSection').classList.remove('show');
+      document.getElementById('errorMessage').classList.remove('show');
+      document.getElementById(`uploadText${fileIndex}`).textContent = `正在解析 ${file.name}…`;
+      updateCompareButton();
+
       try {
-        // 更新UI
-        updateFileUI(file, fileIndex);
-        
-        // 解析文件内容
         const content = await parseFileContent(file);
-        
+        if (read !== fileReads[fileIndex]) return;
+
         if (fileIndex === 1) {
           file1Data = { file, content };
         } else {
           file2Data = { file, content };
         }
-        
-        // 如果两个文件都已加载，启用对比按钮
+        updateFileUI(file, fileIndex);
         updateCompareButton();
-        
       } catch (error) {
+        if (read !== fileReads[fileIndex]) return;
+        resetFilePanel(fileIndex);
         showError(`文件解析失败: ${error.message}`);
       }
     }
@@ -888,9 +897,11 @@
       const fileType = file.type;
       const fileName = file.name.toLowerCase();
       
-      if (fileType.includes('pdf')) {
+      if (fileType.includes('pdf') || fileName.endsWith('.pdf')) {
         return await parsePDF(file);
-      } else if (fileType.includes('word') || fileName.endsWith('.doc') || fileName.endsWith('.docx')) {
+      } else if (fileName.endsWith('.doc')) {
+        throw new Error('请将旧版 Word 文件转换为 DOCX 后再上传');
+      } else if (fileType.includes('wordprocessingml') || fileName.endsWith('.docx')) {
         return await parseWord(file);
       } else if (fileType.includes('excel') || fileName.endsWith('.xls') || fileName.endsWith('.xlsx')) {
         return await parseExcel(file);
@@ -903,6 +914,8 @@
     
     // 解析PDF文件
     async function parsePDF(file) {
+      if (!globalThis.pdfjsLib) throw new Error('PDF 解析组件加载失败，请刷新后重试');
+      pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
       return new Promise((resolve, reject) => {
         const reader = new FileReader();
         reader.onload = async function(e) {
@@ -1047,6 +1060,7 @@
     
     // 执行差异对比
     function performDiff(text1, text2, mode) {
+      if (!globalThis.Diff) throw new Error('对比组件加载失败，请刷新后重试');
       let diff;
       
       switch (mode) {
@@ -1184,8 +1198,9 @@
       const errorDiv = document.getElementById('errorMessage');
       errorDiv.textContent = message;
       errorDiv.classList.add('show');
-      
-      setTimeout(() => {
+
+      clearTimeout(errorTimer);
+      errorTimer = setTimeout(() => {
         errorDiv.classList.remove('show');
       }, 5000);
     }
@@ -1213,6 +1228,8 @@
       const temp = file1Data;
       file1Data = file2Data;
       file2Data = temp;
+      diffResult = null;
+      document.getElementById('resultsSection').classList.remove('show');
       
       // 更新UI
       updateFileUI(file1Data.file, 1);
@@ -1236,7 +1253,8 @@
     }
     
     // 重置文件面板
-    function resetFilePanel(fileIndex) {
+    function resetFilePanel(fileIndex, resetInput = true) {
+      fileReads[fileIndex]++;
       const panel = document.getElementById(`uploadPanel${fileIndex}`);
       const icon = document.getElementById(`uploadIcon${fileIndex}`);
       const text = document.getElementById(`uploadText${fileIndex}`);
@@ -1247,11 +1265,12 @@
       icon.textContent = '📁';
       text.textContent = `选择第${fileIndex === 1 ? '一' : '二'}个文件`;
       info.classList.remove('show');
-      input.value = '';
+      if (resetInput) input.value = '';
     }
     
     // 加载示例文件
     function loadSampleFiles() {
+      clearAll();
       const sample1 = {
         file: { name: 'sample1.txt', type: 'text/plain', size: 500 },
         content: `# 项目介绍
@@ -1346,7 +1365,24 @@
     }
     
     function exportToPDF() {
-      showError('PDF导出功能开发中...');
+      if (!diffResult) {
+        showError('请先进行文件对比');
+        return;
+      }
+      const report = window.open('', '_blank');
+      if (!report) {
+        showError('浏览器阻止了打印窗口，请允许弹出窗口后重试');
+        return;
+      }
+      report.opener = null;
+      report.document.write(generateExportHTML());
+      report.document.close();
+      const printButton = report.document.createElement('button');
+      printButton.className = 'report-print';
+      printButton.textContent = '打印 / 另存为 PDF';
+      printButton.addEventListener('click', () => report.print());
+      report.document.body.prepend(printButton);
+      report.focus();
     }
     
     // 生成导出HTML
@@ -1366,16 +1402,23 @@
         .stats { display: flex; gap: 20px; margin-bottom: 20px; }
         .stat { text-align: center; padding: 10px; border: 1px solid #ddd; border-radius: 5px; }
         .diff-content { font-family: monospace; font-size: 14px; }
+        .diff-line { white-space: pre-wrap; overflow-wrap: anywhere; break-inside: avoid; }
+        .line-number { color: #666; margin-right: 12px; }
         .diff-added { background: rgba(16, 185, 129, 0.2); }
         .diff-removed { background: rgba(239, 68, 68, 0.2); text-decoration: line-through; }
+        .report-print { margin-bottom: 12px; padding: 8px 12px; }
+        @media print {
+            .report-print { display: none; }
+            .diff-content { print-color-adjust: exact; }
+        }
     </style>
 </head>
 <body>
     <div class="header">
         <h1>文件对比结果</h1>
         <p>生成时间: ${new Date().toLocaleString()}</p>
-        <p>文件1: ${file1Data.file.name}</p>
-        <p>文件2: ${file2Data.file.name}</p>
+        <p>文件1: ${escapeHtml(file1Data.file.name)}</p>
+        <p>文件2: ${escapeHtml(file2Data.file.name)}</p>
     </div>
     
     <div class="stats">
